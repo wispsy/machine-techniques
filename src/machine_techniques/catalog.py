@@ -204,9 +204,12 @@ class TechniqueCatalog:
                 "unsupported", "The sentence does not match a registered command form."
             )
         if len(matches) > 1:
-            names = ", ".join(sorted({entry.technique.id for entry, _ in matches}))
+            candidates = sorted({entry.technique.id for entry, _ in matches})
+            names = ", ".join(candidates)
             raise CommandError(
-                "ambiguous", f"The sentence has multiple interpretations among {names}."
+                "ambiguous",
+                f"The sentence has multiple interpretations among {names}.",
+                details={"candidates": candidates, "interpretations": len(matches)},
             )
 
         entry, tokens = matches[0]
@@ -216,7 +219,9 @@ class TechniqueCatalog:
         for name, kind in sorted(entry.reference_kinds.items()):
             if context is None:
                 raise CommandError(
-                    "reference_context", f"Supply a reference context for {name!r}."
+                    "reference_context",
+                    f"Supply a reference context for {name!r}.",
+                    details={"argument": name, "kind": kind},
                 )
             entity, reference = context._resolve(name, kind, tokens[name])
             arguments[name] = entity.value
@@ -228,7 +233,11 @@ class TechniqueCatalog:
         try:
             validate_json_value(schema, arguments, "$arguments")
         except ValueValidationError as error:
-            raise CommandError("arguments", str(error)) from error
+            raise CommandError(
+                "arguments",
+                str(error),
+                details={"technique": technique.id, "move": technique.move},
+            ) from error
         return Invocation(
             technique.id,
             technique.move,
@@ -262,7 +271,9 @@ class TechniqueCatalog:
         except CommandError as error:
             if has_references:
                 raise CommandError(
-                    "stale_context", f"Resolve references again. {error}"
+                    "stale_context",
+                    f"Resolve references again. {error}",
+                    details={"cause": error.to_dict()},
                 ) from error
             raise
 
@@ -271,7 +282,14 @@ class TechniqueCatalog:
         ):
             if has_references:
                 raise CommandError(
-                    "stale_context", "Reference bindings changed. Compile a new plan."
+                    "stale_context",
+                    "Reference bindings changed. Compile a new plan.",
+                    details={
+                        "previous": [asdict(ref) for ref in plan.invocation.references],
+                        "current": [
+                            asdict(ref) for ref in verified.invocation.references
+                        ],
+                    },
                 )
             raise CommandError("plan", "The plan differs from the compiled invocation.")
         if authorize(verified) is not True:

@@ -20,9 +20,18 @@ _KEYWORDS: dict[str, Scalar] = {"true": True, "false": False, "null": None}
 class CommandError(ValueError):
     """An unsupported, ambiguous, or unauthorized command."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self, code: str, message: str, *, details: dict[str, object] | None = None
+    ) -> None:
         super().__init__(message)
         self.code = code
+        self.details = dict(details) if details is not None else {}
+
+    def to_dict(self) -> dict[str, object]:
+        diagnostic: dict[str, object] = {"error": self.code, "message": str(self)}
+        if self.details:
+            diagnostic["details"] = self.details.copy()
+        return diagnostic
 
 
 @dataclass(frozen=True, slots=True)

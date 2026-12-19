@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 dist/
 .ruff_cache/
+.evok/
+evok.lock

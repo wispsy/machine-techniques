@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from venv import EnvBuilder
 
 _ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,7 +16,7 @@ def run(*command: str, directory: Path) -> None:
     subprocess.run(command, cwd=directory, check=True)
 
 
-def qualify(artifact: Path) -> None:
+def qualify(artifact: Path, *, with_engl: bool) -> None:
     with TemporaryDirectory(prefix="machine-techniques-") as temporary:
         directory = Path(temporary)
         environment = directory / "environment"
@@ -26,24 +27,26 @@ def qualify(artifact: Path) -> None:
             if sys.platform == "win32"
             else "machine-techniques"
         )
-        run(
-            "uv",
-            "venv",
-            "--python",
-            sys.executable,
-            str(environment),
-            directory=directory,
+        EnvBuilder(with_pip=True).create(environment)
+        requirement = (
+            f"machine-techniques[engl] @ {artifact.as_uri()}"
+            if with_engl
+            else str(artifact)
         )
         run(
-            "uv",
-            "pip",
-            "install",
-            "--python",
             str(python),
-            str(artifact),
+            "-m",
+            "pip",
+            "--disable-pip-version-check",
+            "install",
+            requirement,
             directory=directory,
         )
-        run("uv", "pip", "check", "--python", str(python), directory=directory)
+        run(str(python), "-m", "pip", "check", directory=directory)
+        if with_engl:
+            run(
+                str(python), "-c", "import machine_techniques.engl", directory=directory
+            )
         run(
             str(python),
             "-m",
@@ -66,14 +69,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument(
+        "--with-engl", action="store_true", help="install and exercise the Engl extra"
+    )
     args = parser.parse_args()
+    if args.with_engl and sys.version_info < (3, 14):
+        parser.error("--with-engl requires Python 3.14+")
     records = []
     for suffix in ("*.whl", "*.tar.gz"):
         files = list(args.directory.resolve().glob(suffix))
         if len(files) != 1:
             raise SystemExit(f"Expected exactly one {suffix} in {args.directory}")
         (artifact,) = files
-        qualify(artifact)
+        qualify(artifact, with_engl=args.with_engl)
         with artifact.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         records.append(
