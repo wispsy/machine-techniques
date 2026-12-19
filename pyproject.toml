@@ -1,0 +1,25 @@
+[project]
+name = "machine-techniques"
+version = "0.1.0"
+description = "Controlled English for typed computational techniques"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{name = "ellainng"}]
+dependencies = ["hidden-moves>=0.2.0,<0.3"]
+
+[project.scripts]
+machine-techniques = "machine_techniques.cli:main"
+
+[project.urls]
+Source = "https://github.com/wispsy/machine-techniques"
+Issues = "https://github.com/wispsy/machine-techniques/issues"
+Project = "https://github.com/orgs/wispsy/projects/36"
+
+[build-system]
+requires = ["evok-build==0.2.0"]
+build-backend = "evok_build.backend"
+
+[tool.evok-build]
+source-include = ["CHANGELOG.md", "IMPLEMENTATION_PLAN.md", "docs/*.md", "tests/*.py", "scripts/*.py"]

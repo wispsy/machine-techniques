@@ -1,0 +1,35 @@
+version = 1
+revision = 5
+requires-python = ">=3.11"
+
+[[package]]
+name = "expose-interface"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/59/eea6d779e745ec08aa66fe500b8a538653f42d01036aa1092dfebb01ab9f/expose_interface-0.1.0.tar.gz", hash = "sha256:76c74d5e0fbae7a1c715ec7aaf89403644a67c0bd8a861eb0fe2d38059ef5dda", size = 13361, upload-time = "2026-10-15T16:59:08.467Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/e9/935d1d85232a02cad3e7c37ec1597e3771fad25a1cd1bb49cc58f4522414/expose_interface-0.1.0-py3-none-any.whl", hash = "sha256:6ec6736b98e777ea63dcfe4fd99e87e2fade3e27fc659acace919bed8860d689", size = 16917, upload-time = "2026-10-15T16:59:07.209Z" },
+]
+
+[[package]]
+name = "hidden-moves"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "expose-interface" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/da/85/a1092c6e90e66dfc6d1ef9a58c78b3bc6c741f3d4d21f55e6c0dccaafe87/hidden_moves-0.2.0.tar.gz", hash = "sha256:916814876369802d98365b2692b929ebe8100a797fc0e4676c99b1e01a701ec5", size = 20596, upload-time = "2026-12-01T00:07:30.529Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/98/57/9fc5899688658b0e34515f67b13f339da3244412db9f5d15402162b4bbb5/hidden_moves-0.2.0-py3-none-any.whl", hash = "sha256:47f3714aaa2e9ce9bb0542927c2a490b86c509777aac5de38a50350320c705e8", size = 30224, upload-time = "2026-12-01T00:07:29.259Z" },
+]
+
+[[package]]
+name = "machine-techniques"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "hidden-moves" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "hidden-moves", specifier = ">=0.2.0,<0.3" }]
