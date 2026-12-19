@@ -1,6 +1,19 @@
 version = 1
 revision = 5
 requires-python = ">=3.11"
+resolution-markers = [
+    "python_full_version >= '3.14'",
+    "python_full_version < '3.14'",
+]
+
+[[package]]
+name = "engl"
+version = "0.1.0a1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/51/5a319c98f1dc75e8f1c0e440ef9ba34eabbb68a223522d05435399019739/engl-0.1.0a1.tar.gz", hash = "sha256:5c93e499d57add89c8d06895b4fed407dc0947d52d695e3f4935b7d509cb4c43", size = 10813, upload-time = "2026-11-24T21:48:37.489Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cd/d7/212b39a688753c13a578e9ba76ce67ff23dfdd8a939dd934e5030ed10017/engl-0.1.0a1-py3-none-any.whl", hash = "sha256:edd516e5aa0bd122fb2405beddc9c2ce7416230ee5111d46f3e062c8a1eb1f4a", size = 8171, upload-time = "2026-11-24T21:48:36.495Z" },
+]
 
 [[package]]
 name = "expose-interface"
@@ -31,5 +44,14 @@ dependencies = [
     { name = "hidden-moves" },
 ]
 
+[package.optional-dependencies]
+engl = [
+    { name = "engl", marker = "python_full_version >= '3.14'" },
+]
+
 [package.metadata]
-requires-dist = [{ name = "hidden-moves", specifier = ">=0.2.0,<0.3" }]
+requires-dist = [
+    { name = "engl", marker = "python_full_version >= '3.14' and extra == 'engl'", specifier = "==0.1.0a1" },
+    { name = "hidden-moves", specifier = ">=0.2.0,<0.3" },
+]
+provides-extras = ["engl"]

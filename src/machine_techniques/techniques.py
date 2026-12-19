@@ -49,6 +49,7 @@ _TECHNIQUES = (
         move="text.count_words",
         description="Count whitespace-separated words.",
         canonical="Count words in {text}.",
+        forms=("Count {text}'s words.", "Count {text}."),
         applicable_to=("text analysis",),
         deterministic=True,
     ),
