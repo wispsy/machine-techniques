@@ -9,6 +9,9 @@ requires-python = ">=3.11"
 authors = [{name = "ellainng"}]
 dependencies = ["hidden-moves>=0.2.0,<0.3"]
 
+[project.scripts]
+machine-techniques = "machine_techniques.cli:main"
+
 [project.urls]
 Source = "https://github.com/wispsy/machine-techniques"
 Issues = "https://github.com/wispsy/machine-techniques/issues"
@@ -19,4 +22,4 @@ requires = ["evok-build==0.2.0"]
 build-backend = "evok_build.backend"
 
 [tool.evok-build]
-source-include = ["IMPLEMENTATION_PLAN.md", "docs/*.md", "tests/*.py", "scripts/*.py"]
+source-include = ["CHANGELOG.md", "IMPLEMENTATION_PLAN.md", "docs/*.md", "tests/*.py", "scripts/*.py"]

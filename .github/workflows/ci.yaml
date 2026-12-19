@@ -21,4 +21,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked --python "${{ matrix.python }}"
-      - run: uv run --locked python -c 'import machine_techniques'
+      - run: uv run --locked python -m unittest discover -s tests -v
