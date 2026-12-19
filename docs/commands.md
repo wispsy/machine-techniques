@@ -219,5 +219,6 @@ ev build --backend declared
 ```
 
 The release workflow builds through the declared backend and uses clean Python
-environments to install the resulting wheel and source distribution. Each install
-runs dependency checks, conformance, and the installed command-line smoke test.
+environments to install the core on Python 3.11 and the Engl extra on Python
+3.14 from the wheel and source distribution. Each install runs dependency
+checks, conformance, and the installed command-line smoke test.
