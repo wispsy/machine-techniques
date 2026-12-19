@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from venv import EnvBuilder
 
 _ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,24 +27,17 @@ def qualify(artifact: Path) -> None:
             if sys.platform == "win32"
             else "machine-techniques"
         )
+        EnvBuilder(with_pip=True).create(environment)
         run(
-            "uv",
-            "venv",
-            "--python",
-            sys.executable,
-            str(environment),
-            directory=directory,
-        )
-        run(
-            "uv",
-            "pip",
-            "install",
-            "--python",
             str(python),
+            "-m",
+            "pip",
+            "--disable-pip-version-check",
+            "install",
             str(artifact),
             directory=directory,
         )
-        run("uv", "pip", "check", "--python", str(python), directory=directory)
+        run(str(python), "-m", "pip", "check", directory=directory)
         run(
             str(python),
             "-m",

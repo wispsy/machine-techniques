@@ -49,9 +49,17 @@ engl = [
     { name = "engl", marker = "python_full_version >= '3.14'" },
 ]
 
+[package.dev-dependencies]
+engl-test = [
+    { name = "engl", marker = "python_full_version >= '3.14'" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "engl", marker = "python_full_version >= '3.14' and extra == 'engl'", specifier = "==0.1.0a1" },
     { name = "hidden-moves", specifier = ">=0.2.0,<0.3" },
 ]
 provides-extras = ["engl"]
+
+[package.metadata.requires-dev]
+engl-test = [{ name = "engl", marker = "python_full_version >= '3.14'", specifier = "==0.1.0a1" }]
