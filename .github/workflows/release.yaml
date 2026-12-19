@@ -48,6 +48,13 @@ jobs:
           ev build --backend declared
           python -m twine check --strict dist/*
           python scripts/qualify.py dist --receipt release-artifacts.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Qualify the Engl extra from both artifacts
+        run: |
+          python scripts/qualify.py dist --with-engl --receipt engl-release-artifacts.json
+          cmp release-artifacts.json engl-release-artifacts.json
       - uses: actions/upload-artifact@v4
         with:
           name: distributions
