@@ -1,6 +1,6 @@
 [project]
 name = "machine-techniques"
-version = "0.1.0"
+version = "0.2.0"
 description = "Controlled English for typed computational techniques"
 readme = "README.md"
 license = "MIT"
@@ -8,6 +8,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{name = "ellainng"}]
 dependencies = ["hidden-moves>=0.2.0,<0.3"]
+
+[project.optional-dependencies]
+engl = ["engl==0.1.0a1; python_version >= '3.14'"]
 
 [project.scripts]
 machine-techniques = "machine_techniques.cli:main"

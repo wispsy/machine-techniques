@@ -76,3 +76,105 @@ credentials and environmental configuration in the host or bound capability.
 Use a separate application action channel for commands. Retrieved documents
 and capability results remain data unless the host explicitly accepts them as
 actions.
+
+## Alternate imperatives
+
+Declare additional forms in `Technique.forms`. A verb and one argument can
+form a command, such as `Count {text}.`. Write a possessive slot as
+`{text}'s`, as in `Count {text}'s words.`. Both `sample's` and `sample’s`
+bind the value `sample`. Quote a multiword possessor before its suffix, as in
+`Count "the example"'s words.`. All alternate forms still render the technique's
+declared canonical form. If two interpretations match, change the wording or
+narrow the catalog.
+
+### Ground a form from engl
+
+The core grammar works on Python 3.11+. Install `machine-techniques[engl]` on
+Python 3.14+ to use `engl` records. `engl.parse_sentence` reads a reviewed
+CoNLL-U annotation, and `engl.normalize_entry` provides lexical and morphological
+records. Machine Techniques still owns command slots and their dispatch semantics.
+
+```python
+from engl import normalize_entry, parse_sentence
+from machine_techniques.engl import imperative_form
+
+verb = normalize_entry(
+    {"word": "test", "lang_code": "en", "pos": "verb"},
+    source="reviewed lexicon",
+)
+example = parse_sentence(
+    [
+        "1\tTest\ttest\tVERB\t_\tMood=Imp\t0\troot\t_\t_",
+        "2\tproject\tproject\tNOUN\t_\t_\t1\tobj\t_\t_",
+    ],
+    source="reviewed commands",
+)
+form = imperative_form(verb, example, slots={2: "target"})
+assert form == "Test {target}."
+```
+
+The caller explicitly selects token IDs to bind as arguments. The adapter expects
+a first-position imperative verb, a reviewed lexical match, and a single
+positive clause. It can attach a separately annotated possessive marker to a
+selected slot. Add the returned template to a technique's forms. Compilation
+still uses the ordinary bounded matcher and the selected Hidden Moves schema.
+
+## Resolve references in an explicit context
+
+Declare a `ReferenceSlot` when an argument names an entity supplied by the host.
+The entity has a stable ID, a kind, a canonical name, optional aliases, and a
+scalar value to pass to the capability. Names and aliases match without regard
+to case within the declared kind. Quoted names can contain spaces.
+
+```python
+import asyncio
+
+from hidden_moves import Moves
+from hidden_moves.adapters import CapabilityCatalog
+from machine_techniques import Entity, ReferenceContext, ReferenceSlot, Technique, TechniqueCatalog
+
+
+def describe_project(target: str) -> str:
+    return f"Selected {target}"
+
+
+moves = Moves()
+moves.learn(describe_project)
+catalog = TechniqueCatalog(
+    CapabilityCatalog(moves, ["describe_project"]),
+    [
+        Technique(
+            id="project.describe",
+            move="describe_project",
+            description="Describe a project.",
+            canonical="Describe {target}.",
+            reference_slots=(ReferenceSlot("target", "project"),),
+        )
+    ],
+)
+context = ReferenceContext(
+    entities=(Entity("project-1", "project", "Evok", "workspace/evok", ("build tool",)),),
+    focus=("project-1",),
+)
+plan = catalog.compile("Describe it.", context=context)
+assert plan.to_dict()["references"][0]["entity_id"] == "project-1"
+result = asyncio.run(
+    catalog.execute(
+        plan,
+        context=context,
+        authorize=lambda preview: preview.invocation.references[0].entity_id == "project-1",
+    )
+)
+assert result == "Selected workspace/evok"
+```
+
+Bare `it`, `this`, and `that` select a single focused entity of the expected
+kind. Quoted pronouns are literal names or aliases. If several entities match
+or the context supplies none, resolution asks for a unique explicit name.
+The canonical sentence uses the entity's canonical name. The plan also records
+the expression, resolution method, kind, and stable identity for authorization.
+
+Pass the host's current context to `execute`. The catalog resolves the original
+sentence again and rejects missing or changed bindings before requesting
+authorization. An updated snapshot with the same binding can still execute.
+Ordinary scalar arguments retain their behavior without a context.

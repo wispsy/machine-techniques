@@ -74,6 +74,11 @@ Dependencies: MT-03.
 
 ## 0.2 · Linguistic grounding
 
+The core command grammar and reference API retain the Python 3.11 floor.
+The optional `engl` integration reads reviewed lexical and dependency records on
+Python 3.14+. Hosts supply reference entities, focus, and the current context for
+execution. Compiled plans carry their resolved identities for authorization.
+
 ### MT-05 · Ground more English constructions using engl
 
 Dependencies: MT-04.

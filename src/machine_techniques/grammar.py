@@ -11,8 +11,9 @@ Scalar = str | int | float | bool | None
 MAX_COMMAND_LENGTH = 4096
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*")
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
-_SLOT = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
-_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[^ \t]+')
+_SLOT = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}(['’][sS])?")
+_POSSESSIVE = re.compile(r"['’][sS]$")
+_TOKEN = re.compile(r"""[^ \t"]+|"(?:[^"\\]|\\.)*"(?:['’][sS])?""")
 _KEYWORDS: dict[str, Scalar] = {"true": True, "false": False, "null": None}
 
 
@@ -28,6 +29,11 @@ class CommandError(ValueError):
 class Token:
     literal: str | None
     value: Scalar
+    possessive: bool = False
+
+    @property
+    def is_pronoun(self) -> bool:
+        return self.literal in {"it", "this", "that"} and not self.possessive
 
 
 def tokenize(sentence: str) -> tuple[Token, ...]:
@@ -57,6 +63,9 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
         while position < len(command) and command[position] in " \t":
             position += 1
 
+        possessive = _POSSESSIVE.search(raw) is not None
+        if possessive:
+            raw = raw[:-2]
         if raw.startswith('"'):
             try:
                 value = json.loads(raw)
@@ -65,11 +74,12 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
                 raise CommandError(
                     "syntax", "Use a valid JSON string for quoted values."
                 ) from error
-            tokens.append(Token(None, value))
+            tokens.append(Token(None, value, possessive))
         elif _WORD.fullmatch(raw):
             literal = raw.lower()
-            tokens.append(Token(literal, _KEYWORDS.get(literal, raw)))
-        elif _NUMBER.fullmatch(raw):
+            value = raw if possessive else _KEYWORDS.get(literal, raw)
+            tokens.append(Token(literal, value, possessive))
+        elif not possessive and _NUMBER.fullmatch(raw):
             try:
                 value = json.loads(raw)
             except ValueError as error:
@@ -87,6 +97,7 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
 @dataclass(frozen=True, slots=True)
 class Slot:
     name: str
+    possessive: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,27 +121,31 @@ class Pattern:
                 if name in slots:
                     raise ValueError(f"Repeated argument {name!r} in {template!r}")
                 slots.add(name)
-                parts.append(Slot(name))
+                parts.append(Slot(name, match[2] is not None))
             elif _WORD.fullmatch(word):
                 parts.append(word)
             else:
                 raise ValueError(f"Invalid token {word!r} in command form {template!r}")
         return cls(tuple(parts), frozenset(slots))
 
-    def match(self, tokens: tuple[Token, ...]) -> dict[str, Scalar] | None:
+    def match(self, tokens: tuple[Token, ...]) -> dict[str, Token] | None:
         if len(tokens) != len(self.parts):
             return None
         arguments = {}
         for part, token in zip(self.parts, tokens):
             if isinstance(part, Slot):
-                arguments[part.name] = token.value
-            elif part.lower() != token.literal:
+                if part.possessive != token.possessive:
+                    return None
+                arguments[part.name] = token
+            elif token.possessive or part.lower() != token.literal:
                 return None
         return arguments
 
     def render(self, arguments: dict[str, Scalar]) -> str:
         words = [
-            json.dumps(arguments[part.name]) if isinstance(part, Slot) else part
+            json.dumps(arguments[part.name]) + ("'s" if part.possessive else "")
+            if isinstance(part, Slot)
+            else part
             for part in self.parts
         ]
         return " ".join(words) + "."
