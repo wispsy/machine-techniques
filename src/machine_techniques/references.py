@@ -87,9 +87,16 @@ class ReferenceContext:
     def _resolve(
         self, argument: str, kind: str, token: Token
     ) -> tuple[Entity, ResolvedReference]:
+        details: dict[str, object] = {
+            "argument": argument,
+            "kind": kind,
+            "expression": token.value,
+        }
         if not isinstance(token.value, str):
             raise CommandError(
-                "reference_missing", f"Supply a {kind} name for {argument!r}."
+                "reference_missing",
+                f"Supply a {kind} name for {argument!r}.",
+                details=details,
             )
         expression = token.value
         key = expression.casefold()
@@ -110,12 +117,19 @@ class ReferenceContext:
             raise CommandError(
                 "reference_missing",
                 f"No {kind} matches {expression!r}. Supply an explicit name.",
+                details=details,
             )
         if len(matches) > 1:
-            identities = ", ".join(sorted(entity.id for entity, _ in matches))
+            candidates = [
+                {"entity_id": entity.id, "name": entity.name}
+                for entity, _ in sorted(matches, key=lambda match: match[0].id)
+            ]
+            details["candidates"] = candidates
+            identities = ", ".join(candidate["entity_id"] for candidate in candidates)
             raise CommandError(
                 "reference_ambiguous",
                 f"{expression!r} matches several {kind} entities ({identities}). Supply a unique name.",
+                details=details,
             )
         entity, via = matches[0]
         return entity, ResolvedReference(

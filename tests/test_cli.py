@@ -52,4 +52,13 @@ class CommandLineTests(unittest.TestCase):
                 result = self.invoke(command, sentence)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
-                self.assertEqual(json.loads(result.stderr)["error"], code)
+                diagnostic = json.loads(result.stderr)
+                self.assertEqual(diagnostic["error"], code)
+                if code == "arguments":
+                    self.assertEqual(
+                        diagnostic["details"],
+                        {
+                            "technique": "search.binary",
+                            "move": "search.find_integer",
+                        },
+                    )

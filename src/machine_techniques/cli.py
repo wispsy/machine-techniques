@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else asyncio.run(catalog.execute(plan, authorize=authorize_bundled))
             )
     except CommandError as error:
-        print(json.dumps({"error": error.code, "message": str(error)}), file=sys.stderr)
+        print(json.dumps(error.to_dict()), file=sys.stderr)
         return 2
     except (CapabilityArgumentError, CapabilityResultError, ValueError) as error:
         print(

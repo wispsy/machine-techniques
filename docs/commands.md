@@ -186,3 +186,21 @@ Pass the host's current context to `execute`. The catalog resolves the original
 sentence again and rejects missing or changed bindings before requesting
 authorization. An updated snapshot with the same binding can still execute.
 Ordinary scalar arguments retain their behavior without a context.
+
+## Diagnostics and contract ownership
+
+`CommandError.to_dict()` produces the same JSON shape as compiler errors on
+CLI stderr. Use the `error` code in application logic. The optional `details`
+object describes technique candidates, reference slots and candidate entities,
+the failing technique and move, or the cause of a stale binding. The message is
+for people and may evolve.
+
+Technique applicability, effects, determinism, and textual preconditions are
+descriptive metadata. Hidden Moves validates capability input and output
+schemas. A capability or its host enforces domain preconditions, and the
+host's explicit authorization callback decides whether a verified plan may run.
+
+The engl extra uses a Python version marker, so installing it on Python 3.11
+through 3.13 keeps the core available. Importing `machine_techniques.engl` reports
+the Python 3.14+ requirement and how to install the extra. On Python 3.14+, the
+adapter reports a missing extra with the same installation guidance.
