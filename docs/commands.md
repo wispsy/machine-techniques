@@ -204,3 +204,21 @@ The engl extra uses a Python version marker, so installing it on Python 3.11
 through 3.13 keeps the core available. Importing `machine_techniques.engl` reports
 the Python 3.14+ requirement and how to install the extra. On Python 3.14+, the
 adapter reports a missing extra with the same installation guidance.
+
+## Develop and qualify with Evok
+
+Install `evok==0.9.0` and `evok-build==0.2.0` into a tool environment for the
+Python version under test, then add its executables to your path. Run
+`ev install` for the Python 3.11 core, or `ev install --group engl-test` for the
+Python 3.14 integration. Evok writes a lock for the current target locally.
+The dependency group tracks the optional `engl` extra in package metadata.
+
+```sh
+ev exec -m unittest discover -s tests -v
+ev build --backend declared
+```
+
+The release workflow builds through the declared backend and uses clean Python
+environments to install the core on Python 3.11 and the Engl extra on Python
+3.14 from the wheel and source distribution. Each install runs dependency
+checks, conformance, and the installed command-line smoke test.
