@@ -1,40 +1,55 @@
-name: CI
+name: CI 🍑
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
-    name: Test Python ${{ matrix.python }} (${{ matrix.profile }})
+    name: Python ${{ matrix.python }} (${{ matrix.profile }})
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         include:
           - python: '3.11'
             profile: core
-            groups: ''
           - python: '3.14'
             profile: engl
-            groups: '--group engl-test'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
-      - name: Install Evok
+      - name: Install evok and evok-build
         run: python -m pip install evok==0.9.0 evok-build==0.2.0
-      - name: Provision the Evok environment
-        run: ev install ${{ matrix.groups }}
-      - name: Check Engl is installed
-        if: matrix.profile == 'engl'
-        run: ev exec python -c 'import engl'
-      - name: Run conformance
+      - name: Provision the core environment
+        if: matrix.profile == 'core'
+        run: ev install
+      - name: Run conformance at the Python floor
+        if: matrix.profile == 'core'
         run: ev exec -m unittest discover -s tests -v
       - name: Exercise the declared build
         if: matrix.profile == 'core'
         run: ev build --backend declared
+      - name: Provision the engl environment and peaches
+        if: matrix.profile == 'engl'
+        run: |
+          ev install --group engl-test --group conformance
+          .evok/venv/bin/python -I -c 'import machine_techniques.engl, engl'
+      - name: Run peaches syntax, lint and conformance
+        if: matrix.profile == 'engl'
+        run: |
+          ev exec -m peaches check --target-version 3.11 src tests scripts
+          ev exec -m peaches lint --target-version 3.11 src tests scripts
+          ev exec -m peaches test tests --backend unittest

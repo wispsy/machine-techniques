@@ -1,12 +1,33 @@
-# Machine Techniques
+<table>
+  <tr>
+    <td valign="middle">
+      <img src="docs/assets/machine-techniques-avatar.png" width="75" alt="machine-techniques mark" />
+    </td>
+    <td valign="middle">
+      <h1>machine-techniques</h1>
+      <a href="docs/native-toolchain.md"><img src="https://img.shields.io/badge/CI%20%F0%9F%8D%91-manual-lightgrey" alt="CI 🍑: manual" /></a>
+      <a href="https://pypi.org/project/machine-techniques/"><img src="https://img.shields.io/pypi/v/machine-techniques" alt="PyPI version" /></a>
+      <a href="#quickstart"><img src="https://img.shields.io/badge/Python-3.11%2B-blue" alt="Python 3.11+" /></a>
+    </td>
+  </tr>
+</table>
 
-Machine Techniques catalogs reusable computational techniques and grounds
-controlled English instructions in typed Hidden Moves capabilities. A technique
-has a canonical command, optional alternate forms, and metadata about where it
-applies.
+Turn a controlled English instruction into a typed `hidden-moves` call you can
+inspect before running it. Each technique has a canonical command, optional
+alternate forms, and an explicit capability.
 
-Install with `uv tool install machine-techniques` or add the package to a Python
-3.11+ environment.
+## Quickstart
+
+```sh
+python -m pip install machine-techniques
+```
+
+Or, from an existing [evok](https://github.com/wispsy/evok) project:
+
+```sh
+ev add machine-techniques
+ev install
+```
 
 ```sh
 machine-techniques list
@@ -15,15 +36,12 @@ machine-techniques compile 'Find 5 in "2 5 5 8".'
 machine-techniques run 'Find 5 in "2 5 5 8".'
 ```
 
-`compile` emits a JSON preview with the technique ID, capability name, arguments,
-and canonical form. `run` explicitly invokes one of the bundled pure techniques
-and emits its result as JSON. The search above returns `1`, the zero-based index
-of the first `5`. A missing value returns `null`.
+`compile` previews the technique ID, capability, arguments, and canonical form as
+JSON without invoking it. `run` explicitly invokes a bundled pure technique.
+This search returns `1`, the zero-based index of the first `5`, or `null` if absent.
 
-Version 0.2.0 adds typed references, structured diagnostics, and optional `engl` grounding.
-The base package still supports Python 3.11+, and the `engl` extra uses Python
-3.14+.
+The base package supports Python 3.11+. The optional `engl` grounding extra
+requires Python 3.14+: `python -m pip install 'machine-techniques[engl]'`.
 
-See the [command and integration guide](docs/commands.md) for the grammar and
-Python host API, and the [implementation plan](IMPLEMENTATION_PLAN.md) for
-milestones and ecosystem boundaries.
+See the [command and integration guide](docs/commands.md), [development checks](docs/native-toolchain.md),
+and [implementation plan](IMPLEMENTATION_PLAN.md).

@@ -2,11 +2,22 @@
 name = "machine-techniques"
 version = "0.2.0"
 description = "Controlled English for typed computational techniques"
-readme = "README.md"
+readme = "README-pypi.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{name = "ellainng"}]
+keywords = ["controlled-language", "natural-language", "command-language", "typed-capabilities", "conformance", "hidden-moves", "wispsy"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = ["hidden-moves>=0.2.0,<0.3"]
 
 [project.optional-dependencies]
@@ -15,12 +26,15 @@ engl = ["engl==0.1.0a1; python_version >= '3.14'"]
 [dependency-groups]
 # Evok 0.9 selects project dependency groups for the local environment.
 engl-test = ["engl==0.1.0a1; python_version >= '3.14'"]
+conformance = ["peaches==0.8.0; python_version >= '3.12'"]
 
 [project.scripts]
 machine-techniques = "machine_techniques.cli:main"
 
 [project.urls]
-Source = "https://github.com/wispsy/machine-techniques"
+Repository = "https://github.com/wispsy/machine-techniques"
+Documentation = "https://github.com/wispsy/machine-techniques/blob/main/docs/commands.md"
+Changelog = "https://github.com/wispsy/machine-techniques/blob/main/CHANGELOG.md"
 Issues = "https://github.com/wispsy/machine-techniques/issues"
 Project = "https://github.com/orgs/wispsy/projects/36"
 
@@ -29,7 +43,15 @@ requires = ["evok-build==0.2.0"]
 build-backend = "evok_build.backend"
 
 [tool.evok-build]
-source-include = ["CHANGELOG.md", "IMPLEMENTATION_PLAN.md", "docs/*.md", "tests/*.py", "scripts/*.py"]
+source-include = [
+    "README.md",
+    "CHANGELOG.md",
+    "IMPLEMENTATION_PLAN.md",
+    "docs/*.md",
+    "docs/assets/machine-techniques-avatar.png",
+    "tests/*.py",
+    "scripts/*.py",
+]
 
 [tool.evok.workspace]
 members = []
