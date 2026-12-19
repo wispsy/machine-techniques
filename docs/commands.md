@@ -174,6 +174,14 @@ or the context supplies none, resolution asks for a unique explicit name.
 The canonical sentence uses the entity's canonical name. The plan also records
 the expression, resolution method, kind, and stable identity for authorization.
 
+The preview's `canonical_replayable` flag checks whether the canonical sentence
+resolves to the same technique, typed arguments, and entity identities within
+the current catalog and context. A unique alias may resolve even when several
+entities share the canonical name. In that case the preview keeps the display
+sentence and sets the flag to `false`. The original sentence and its verified
+binding still determine what executes. The flag also covers grammar ambiguity
+or a canonical representation over the command length limit.
+
 Pass the host's current context to `execute`. The catalog resolves the original
 sentence again and rejects missing or changed bindings before requesting
 authorization. An updated snapshot with the same binding can still execute.

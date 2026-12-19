@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from types import MappingProxyType
 
 from hidden_moves.adapters import (
@@ -51,6 +51,23 @@ class Invocation:
     arguments: Mapping[str, Scalar]
     canonical: str
     references: tuple[ResolvedReference, ...] = ()
+    canonical_replayable: bool = field(default=True, compare=False)
+
+    def _same_call(self, other: Invocation) -> bool:
+        return (
+            self.technique == other.technique
+            and self.move == other.move
+            and self._argument_json() == other._argument_json()
+            and tuple(
+                (ref.argument, ref.kind, ref.entity_id) for ref in self.references
+            )
+            == tuple(
+                (ref.argument, ref.kind, ref.entity_id) for ref in other.references
+            )
+        )
+
+    def _argument_json(self) -> str:
+        return json.dumps(dict(self.arguments), sort_keys=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +85,7 @@ class Plan:
             "move": self.invocation.move,
             "arguments": dict(self.invocation.arguments),
             "canonical": self.invocation.canonical,
+            "canonical_replayable": self.invocation.canonical_replayable,
         }
         if self.invocation.references:
             preview["references"] = [
@@ -168,6 +186,17 @@ class TechniqueCatalog:
     def resolve(
         self, sentence: str, *, context: ReferenceContext | None = None
     ) -> Invocation:
+        """Resolve a command and check canonical replay in the same context."""
+        invocation = self._resolve(sentence, context)
+        if invocation.canonical == sentence:
+            return invocation
+        try:
+            replayed = self._resolve(invocation.canonical, context)
+        except CommandError:
+            return replace(invocation, canonical_replayable=False)
+        return replace(invocation, canonical_replayable=invocation._same_call(replayed))
+
+    def _resolve(self, sentence: str, context: ReferenceContext | None) -> Invocation:
         """Resolve a single match and validate its scalar arguments."""
         matches = self._matches(tokenize(sentence))
         if not matches:
@@ -238,8 +267,7 @@ class TechniqueCatalog:
             raise
 
         if verified != plan or (
-            json.dumps(verified.to_dict(), sort_keys=True)
-            != json.dumps(plan.to_dict(), sort_keys=True)
+            verified.invocation._argument_json() != plan.invocation._argument_json()
         ):
             if has_references:
                 raise CommandError(
