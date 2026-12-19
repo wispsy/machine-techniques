@@ -31,6 +31,10 @@ class Token:
     value: Scalar
     possessive: bool = False
 
+    @property
+    def is_pronoun(self) -> bool:
+        return self.literal in {"it", "this", "that"} and not self.possessive
+
 
 def tokenize(sentence: str) -> tuple[Token, ...]:
     if len(sentence) > MAX_COMMAND_LENGTH:
@@ -124,7 +128,7 @@ class Pattern:
                 raise ValueError(f"Invalid token {word!r} in command form {template!r}")
         return cls(tuple(parts), frozenset(slots))
 
-    def match(self, tokens: tuple[Token, ...]) -> dict[str, Scalar] | None:
+    def match(self, tokens: tuple[Token, ...]) -> dict[str, Token] | None:
         if len(tokens) != len(self.parts):
             return None
         arguments = {}
@@ -132,7 +136,7 @@ class Pattern:
             if isinstance(part, Slot):
                 if part.possessive != token.possessive:
                     return None
-                arguments[part.name] = token.value
+                arguments[part.name] = token
             elif token.possessive or part.lower() != token.literal:
                 return None
         return arguments
