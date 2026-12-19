@@ -20,7 +20,7 @@ and canonical form. `run` explicitly invokes one of the bundled pure techniques
 and emits its result as JSON. The search above returns `1`, the zero-based index
 of the first `5`. A missing value returns `null`.
 
-The unreleased 0.2.0 source adds typed references and optional `engl` grounding.
+Version 0.2.0 adds typed references, structured diagnostics, and optional `engl` grounding.
 The base package still supports Python 3.11+, and the `engl` extra uses Python
 3.14+.
 

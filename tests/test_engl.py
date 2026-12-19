@@ -4,14 +4,17 @@ from hidden_moves import Moves
 from hidden_moves.adapters import CapabilityCatalog
 
 from machine_techniques import CommandError, Technique, TechniqueCatalog
-from machine_techniques.engl import imperative_form
 
 try:
     from engl import normalize_entry, parse_sentence
+
+    from machine_techniques.engl import imperative_form
 except ModuleNotFoundError as error:
     if error.name != "engl":
         raise
     raise unittest.SkipTest("engl extra requires Python 3.14 or later.") from error
+
+from machine_techniques.engl import imperative_form
 
 
 def verb(form="Run", *, features="Mood=Imp"):

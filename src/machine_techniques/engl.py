@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
 
 from .grammar import Pattern
 
-if TYPE_CHECKING:
+if sys.version_info < (3, 14):
+    raise ImportError(
+        "Engl grounding requires Python 3.14+ and the machine-techniques[engl] extra."
+    )
+
+try:
     from engl import Lexeme, Sentence
+except ModuleNotFoundError as error:
+    if error.name != "engl":
+        raise
+    raise ImportError(
+        "Install machine-techniques[engl] to use Engl grounding."
+    ) from error
 
 
 def imperative_form(

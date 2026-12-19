@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from types import MappingProxyType
 
 from hidden_moves.adapters import (
@@ -51,6 +51,23 @@ class Invocation:
     arguments: Mapping[str, Scalar]
     canonical: str
     references: tuple[ResolvedReference, ...] = ()
+    canonical_replayable: bool = field(default=True, compare=False)
+
+    def _same_call(self, other: Invocation) -> bool:
+        return (
+            self.technique == other.technique
+            and self.move == other.move
+            and self._argument_json() == other._argument_json()
+            and tuple(
+                (ref.argument, ref.kind, ref.entity_id) for ref in self.references
+            )
+            == tuple(
+                (ref.argument, ref.kind, ref.entity_id) for ref in other.references
+            )
+        )
+
+    def _argument_json(self) -> str:
+        return json.dumps(dict(self.arguments), sort_keys=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +85,7 @@ class Plan:
             "move": self.invocation.move,
             "arguments": dict(self.invocation.arguments),
             "canonical": self.invocation.canonical,
+            "canonical_replayable": self.invocation.canonical_replayable,
         }
         if self.invocation.references:
             preview["references"] = [
@@ -168,6 +186,17 @@ class TechniqueCatalog:
     def resolve(
         self, sentence: str, *, context: ReferenceContext | None = None
     ) -> Invocation:
+        """Resolve a command and check canonical replay in the same context."""
+        invocation = self._resolve(sentence, context)
+        if invocation.canonical == sentence:
+            return invocation
+        try:
+            replayed = self._resolve(invocation.canonical, context)
+        except CommandError:
+            return replace(invocation, canonical_replayable=False)
+        return replace(invocation, canonical_replayable=invocation._same_call(replayed))
+
+    def _resolve(self, sentence: str, context: ReferenceContext | None) -> Invocation:
         """Resolve a single match and validate its scalar arguments."""
         matches = self._matches(tokenize(sentence))
         if not matches:
@@ -175,9 +204,12 @@ class TechniqueCatalog:
                 "unsupported", "The sentence does not match a registered command form."
             )
         if len(matches) > 1:
-            names = ", ".join(sorted({entry.technique.id for entry, _ in matches}))
+            candidates = sorted({entry.technique.id for entry, _ in matches})
+            names = ", ".join(candidates)
             raise CommandError(
-                "ambiguous", f"The sentence has multiple interpretations among {names}."
+                "ambiguous",
+                f"The sentence has multiple interpretations among {names}.",
+                details={"candidates": candidates, "interpretations": len(matches)},
             )
 
         entry, tokens = matches[0]
@@ -187,7 +219,9 @@ class TechniqueCatalog:
         for name, kind in sorted(entry.reference_kinds.items()):
             if context is None:
                 raise CommandError(
-                    "reference_context", f"Supply a reference context for {name!r}."
+                    "reference_context",
+                    f"Supply a reference context for {name!r}.",
+                    details={"argument": name, "kind": kind},
                 )
             entity, reference = context._resolve(name, kind, tokens[name])
             arguments[name] = entity.value
@@ -199,7 +233,11 @@ class TechniqueCatalog:
         try:
             validate_json_value(schema, arguments, "$arguments")
         except ValueValidationError as error:
-            raise CommandError("arguments", str(error)) from error
+            raise CommandError(
+                "arguments",
+                str(error),
+                details={"technique": technique.id, "move": technique.move},
+            ) from error
         return Invocation(
             technique.id,
             technique.move,
@@ -233,17 +271,25 @@ class TechniqueCatalog:
         except CommandError as error:
             if has_references:
                 raise CommandError(
-                    "stale_context", f"Resolve references again. {error}"
+                    "stale_context",
+                    f"Resolve references again. {error}",
+                    details={"cause": error.to_dict()},
                 ) from error
             raise
 
         if verified != plan or (
-            json.dumps(verified.to_dict(), sort_keys=True)
-            != json.dumps(plan.to_dict(), sort_keys=True)
+            verified.invocation._argument_json() != plan.invocation._argument_json()
         ):
             if has_references:
                 raise CommandError(
-                    "stale_context", "Reference bindings changed. Compile a new plan."
+                    "stale_context",
+                    "Reference bindings changed. Compile a new plan.",
+                    details={
+                        "previous": [asdict(ref) for ref in plan.invocation.references],
+                        "current": [
+                            asdict(ref) for ref in verified.invocation.references
+                        ],
+                    },
                 )
             raise CommandError("plan", "The plan differs from the compiled invocation.")
         if authorize(verified) is not True:

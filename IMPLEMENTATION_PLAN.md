@@ -96,13 +96,70 @@ Dependencies: MT-05.
 - Require clarification for missing or ambiguous entities and preserve provenance in previews.
 - Test stale context, explicit names, and ambiguous references.
 
+### MT-10 · Check canonical replay and expand grammar conformance
+
+Dependencies: MT-06.
+
+- Check each canonical sentence in the same catalog and reference context.
+- Report whether replay recovers the same technique, typed arguments, and entity
+  identities. Preserve the display sentence when replay is ambiguous or impossible.
+- Exercise a bounded corpus covering Unicode, quoting, possessives, numbers,
+  ambiguity, and reference collisions.
+
+### MT-11 · Expose structured diagnostics and integration requirements
+
+Dependencies: MT-10.
+
+- Carry machine-readable candidates, reference identities, and compilation
+  error context across the Python API and CLI.
+- Explain how to use the optional engl integration when the interpreter or
+  dependency is unavailable.
+- Describe the distinction between descriptive technique metadata, input schema
+  checks, capability-specific preconditions, and host authorization.
+
+### MT-12 · Adopt Evok for CI and distribution qualification
+
+Dependencies: MT-11.
+
+- Use a published and pinned Evok toolchain to provision and run the Python
+  3.11 core and the Python 3.14 engl integration.
+- Build the release distributions with Evok and exercise clean installs.
+- Keep the existing Trusted Publishing identity and exact main-tip release gate.
+
+### MT-13 · Qualify and publish 0.2.0
+
+Dependencies: MT-12.
+
+- Merge the checked 0.2 hardening stack and verify final main.
+- Publish the verified tag through the release workflow, then compare the PyPI
+  files and attestations against the release receipt and smoke-test registry installs.
+
+## 0.3 preparation · Catalog contracts and shared qualification
+
+### MT-14 · Define versioned catalog and capability contracts
+
+Dependencies: MT-13.
+
+- Define versioned catalog, technique, and capability identities for persistent plans.
+- Specify compatibility, provenance, and stale-contract checks before portable
+  plans can execute.
+
+### MT-16 · Enroll in managed Wispsy qualification
+
+Dependencies: MT-13.
+
+- Integrate with the shared Wispsy qualification process and its supported
+  OS, Python, and optional-dependency matrix.
+- Qualify installed artifacts and record evidence for each supported target.
+
 ## 0.3 · Compositional language
 
 ### MT-07 · Lower programs into Function Sequence
 
-Dependencies: MT-06.
+Dependencies: MT-14.
 
-- Define the first .mt grammar for sequences, named results, and conditional branches.
+- Define the first .mt grammar for sequences, named results, and conditional branches,
+  including typed variables, scope, and inspectable effects.
 - Lower accepted programs to Function Sequence and preserve per-action authorization.
 - Add bounded iteration only with a defined iteration budget and conformance for termination.
 
@@ -114,13 +171,26 @@ Dependencies: MT-07.
 
 - Export stable schemas and canonical examples for consumer-owned tools.
 - Give Thoughtform a restricted action interface and Hypnosis a reproducible evaluation corpus.
+- Start with a small authored curriculum for recognition, selection, expression,
+  grounding, and correction. Add composition when .mt programs are supported.
 - Measure compile validity, semantic agreement, and policy handling independently of model judgment.
+
+## Technique knowledge and selection
+
+### MT-15 · Define structured technique discovery and suitability
+
+Dependencies: MT-14.
+
+- Define searchable applicability, input and output types, effects, and descriptive
+  complexity, resource requirements, and trade-offs.
+- Build a small corpus of computational methods with examples and alternatives.
+- Qualify selection independently of command grounding and execution.
 
 ## 0.5+ · Reusable programs and interoperability
 
 ### MT-09 · Specify reusable programs and portable contracts
 
-Dependencies: MT-08.
+Dependencies: MT-08, MT-15.
 
 - Design persistent references, versioned program contracts, and portable workflow representation.
 - Define compatibility and conformance rules before extending the execution language.

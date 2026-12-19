@@ -117,6 +117,27 @@ class ReferenceTests(unittest.TestCase):
             self.assertEqual(error.exception.code, code)
         self.assertEqual(self.calls, [])
 
+    def test_reference_diagnostics_expose_slots_and_candidates(self):
+        other = Entity("p3", "project", "Other", "workspace/other", ("builder",))
+        context = ReferenceContext((other, self.evok))
+        with self.assertRaises(CommandError) as error:
+            self.catalog.compile("Inspect builder.", context=context)
+        self.assertEqual(
+            error.exception.to_dict()["details"],
+            {
+                "argument": "target",
+                "kind": "project",
+                "expression": "builder",
+                "candidates": [
+                    {"entity_id": "p1", "name": "Evok"},
+                    {"entity_id": "p3", "name": "Other"},
+                ],
+            },
+        )
+        with self.assertRaises(CommandError) as error:
+            self.catalog.compile("Inspect unknown.", context=context)
+        self.assertEqual(error.exception.details["expression"], "unknown")
+
     def test_execution_rejects_stale_bindings_before_authorization(self):
         initial = ReferenceContext((self.evok,), focus=("p1",))
         plan = self.catalog.compile("Inspect it.", context=initial)
@@ -159,6 +180,10 @@ class ReferenceTests(unittest.TestCase):
         with self.assertRaises(CommandError) as error:
             self.catalog.compile("Inspect Evok.", context=context)
         self.assertEqual(error.exception.code, "arguments")
+        self.assertEqual(
+            error.exception.to_dict()["details"],
+            {"technique": "project.inspect", "move": "inspect_project"},
+        )
         self.assertEqual(self.calls, [])
 
     def test_registration_and_context_reject_invalid_definitions(self):

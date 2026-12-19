@@ -1,4 +1,6 @@
+import sys
 import unittest
+from importlib import import_module
 
 from hidden_moves import Moves
 from hidden_moves.adapters import CapabilityCatalog
@@ -61,3 +63,16 @@ class ImperativeFormsTests(unittest.TestCase):
         with self.assertRaises(CommandError) as result:
             catalog.compile("Mark 7.")
         self.assertEqual(result.exception.code, "ambiguous")
+        self.assertEqual(
+            result.exception.to_dict()["details"],
+            {"candidates": ["label", "rank"], "interpretations": 2},
+        )
+
+    @unittest.skipIf(sys.version_info >= (3, 14), "Exercises the Python 3.11 core.")
+    def test_requesting_engl_on_the_core_reports_the_required_interpreter_and_extra(
+        self,
+    ):
+        with self.assertRaisesRegex(
+            ImportError, r"Python 3\.14.*machine-techniques\[engl\]"
+        ):
+            import_module("machine_techniques.engl")

@@ -1,12 +1,16 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0
 
 - Accept registered possessive and verb-only command forms. The optional
   `engl` adapter on Python 3.14+ grounds forms in reviewed English annotations.
 - Resolve reference slots by name, alias, or focused pronoun against typed
   entities. Previews show the selected identity, and execution checks the
   binding against the host's current context.
+- Report canonical replayability for the current catalog and context.
+- Expose structured command diagnostics and explain how to enable Engl grounding.
+- Use Evok for CI environments and distribution builds. Qualify the core and
+  Engl extra from both release artifacts.
 
 ## 0.1.0
 
