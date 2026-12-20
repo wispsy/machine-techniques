@@ -1,13 +1,13 @@
 <table>
   <tr>
     <td valign="middle">
-      <img src="docs/assets/machine-techniques-avatar.png" width="75" alt="machine-techniques mark" />
+      <img src="https://raw.githubusercontent.com/wispsy/machine-techniques/main/docs/assets/machine-techniques-avatar.png" width="75" alt="machine-techniques mark" />
     </td>
     <td valign="middle">
       <h1>machine-techniques</h1>
-      <a href="docs/native-toolchain.md"><img src="https://img.shields.io/badge/CI%20%F0%9F%8D%91-manual-lightgrey" alt="CI 🍑: manual" /></a>
-      <a href="https://pypi.org/project/machine-techniques/"><img src="https://img.shields.io/pypi/v/machine-techniques" alt="PyPI version" /></a>
-      <a href="#quickstart"><img src="https://img.shields.io/badge/Python-3.11%2B-blue" alt="Python 3.11+" /></a>
+      <a href="https://github.com/wispsy/machine-techniques/actions/workflows/ci.yaml"><img src="https://img.shields.io/badge/CI%20%F0%9F%8D%91-private-blue" alt="CI 🍑 | private" /></a>
+      <a href="https://pypi.org/project/machine-techniques/"><img src="https://img.shields.io/pypi/v/machine-techniques" alt="pypi | version" /></a>
+      <a href="#quickstart"><img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="python | 3.11+" /></a>
     </td>
   </tr>
 </table>
@@ -43,5 +43,5 @@ This search returns `1`, the zero-based index of the first `5`, or `null` if abs
 The base package supports Python 3.11+. The optional `engl` grounding extra
 requires Python 3.14+: `python -m pip install 'machine-techniques[engl]'`.
 
-See the [command and integration guide](docs/commands.md), [development checks](docs/native-toolchain.md),
+See the [command and integration guide](https://github.com/wispsy/machine-techniques/blob/main/docs/commands.md), [development checks](https://github.com/wispsy/machine-techniques/blob/main/docs/native-toolchain.md),
 and [implementation plan](IMPLEMENTATION_PLAN.md).
