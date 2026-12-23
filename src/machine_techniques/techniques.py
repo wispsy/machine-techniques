@@ -7,7 +7,7 @@ from itertools import pairwise
 from hidden_moves import Moves
 from hidden_moves.adapters import CapabilityCatalog
 
-from .catalog import Technique, TechniqueCatalog
+from .catalog import CatalogIdentity, Technique, TechniqueCatalog
 
 
 def uppercase(text: str) -> str:
@@ -43,6 +43,7 @@ _TECHNIQUES = (
         forms=("Convert {text} to uppercase.",),
         applicable_to=("text transformation",),
         deterministic=True,
+        version="1",
     ),
     Technique(
         id="text.count_words",
@@ -52,6 +53,7 @@ _TECHNIQUES = (
         forms=("Count {text}'s words.", "Count {text}."),
         applicable_to=("text analysis",),
         deterministic=True,
+        version="1",
     ),
     Technique(
         id="search.binary",
@@ -61,6 +63,7 @@ _TECHNIQUES = (
         preconditions=("The whitespace-separated list is sorted in ascending order.",),
         applicable_to=("ordered search",),
         deterministic=True,
+        version="1",
     ),
 )
 
@@ -72,5 +75,8 @@ def builtin_catalog() -> TechniqueCatalog:
     moves.learn(count_words, namespace="text")
     moves.learn(find_integer, namespace="search")
     return TechniqueCatalog(
-        CapabilityCatalog(moves, [item.move for item in _TECHNIQUES]), _TECHNIQUES
+        CapabilityCatalog(moves, [item.move for item in _TECHNIQUES]),
+        _TECHNIQUES,
+        identity=CatalogIdentity("machine-techniques.builtin", "1"),
+        capability_versions={item.move: "1" for item in _TECHNIQUES},
     )
