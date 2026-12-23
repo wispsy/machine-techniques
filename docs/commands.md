@@ -77,6 +77,77 @@ Use a separate application action channel for commands. Retrieved documents
 and capability results remain data unless the host explicitly accepts them as
 actions.
 
+## Persist an invocation preview
+
+Portable plans require a `CatalogIdentity`, a `version` on every technique, and
+a `capability_versions` mapping keyed by the qualified names of the moves used
+by the catalog. The built-in catalog supplies these values. Custom catalogs can
+continue to compile and execute instance-bound plans without version metadata.
+
+```python
+import json
+
+from machine_techniques.techniques import builtin_catalog
+
+source = builtin_catalog()
+plan = source.compile('Convert "hello" to uppercase.')
+saved = json.dumps(source.export_plan(plan))
+
+destination = builtin_catalog()
+preview = destination.restore_plan(json.loads(saved))
+assert preview.invocation.arguments == {"text": "hello"}
+```
+
+Format 1 records contain the original preview and the selected contract.
+`catalog.contract(technique_id)` exposes the same contract independently of
+compilation. It includes the exact catalog, technique and capability revisions,
+the technique's forms and reference slots, and the capability's input and
+output schemas. Revisions are opaque strings compared for equality. Hosts must
+advance the catalog revision when its selection or grounding policy changes,
+the technique revision when its interpretation or applicability changes, and
+the capability revision when its callable behavior changes. A compatible
+replacement explicitly retains those revisions and the same contract.
+
+Supply the current `context` when exporting, restoring, or executing a plan
+with references. Restoration recompiles the original sentence and checks its
+arguments, reference provenance, and canonical preview against the record.
+Unsupported formats, contract drift, and changed previews fail before dispatch.
+The restored preview is bound to the destination catalog and still requires
+authorization through `execute`. Choose the trusted destination catalog in the
+host. Serialized records contain argument values and reference details, so
+store them under the same policy as the source inputs.
+
+## Find a suitable technique
+
+Use `discover` to inspect registered techniques before choosing a command.
+Each result includes its input and output schemas, applicability, effects,
+examples, and available complexity, resource, and alternative notes.
+
+```sh
+machine-techniques discover "ordered search" --input value integer --output integer --effect pure
+```
+
+```python
+from machine_techniques.techniques import builtin_catalog
+
+matches = builtin_catalog().discover(
+    applicable_to="ordered search", inputs={"value": "integer"}, output="integer"
+)
+assert [item["id"] for item in matches] == ["search.binary"]
+```
+
+Results are ordered by technique ID. Search matches every supplied term
+case-insensitively. The applicability and effect filters match complete labels
+case-insensitively. A type filter matches a named input property or a declared
+output JSON type, including a member of `anyOf`. The search above includes binary
+search because its output can be an integer or `null`. Read the complete schema
+for the other possible values. A technique with undeclared effects matches only
+queries without an effect filter.
+
+Discovery consults registration data and schemas. The selected technique's
+preconditions still apply to the actual input, and executing any invocation
+still requires the host's authorization.
+
 ## Alternate imperatives
 
 Declare additional forms in `Technique.forms`. A verb and one argument can

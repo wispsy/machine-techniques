@@ -18,6 +18,24 @@ from .grammar import CommandError, Pattern, Scalar, Token, tokenize
 from .references import ReferenceContext, ReferenceSlot, ResolvedReference
 
 
+def _validate_version(value: str) -> None:
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValueError("Contract versions must be nonempty strings without surrounding whitespace.")
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogIdentity:
+    """A host-assigned name and exact revision for a portable catalog."""
+
+    id: str
+    version: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not self.id or self.id != self.id.strip():
+            raise ValueError("A catalog ID must be a nonempty string without surrounding whitespace.")
+        _validate_version(self.version)
+
+
 @dataclass(frozen=True, slots=True)
 class Technique:
     """Vocabulary and applicability metadata for one selected capability."""
@@ -32,6 +50,11 @@ class Technique:
     effects: tuple[str, ...] = ()
     deterministic: bool | None = None
     reference_slots: tuple[ReferenceSlot, ...] = ()
+    version: str | None = None
+    examples: tuple[str, ...] = ()
+    complexity: str | None = None
+    resources: tuple[str, ...] = ()
+    alternatives: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,14 +129,29 @@ class TechniqueCatalog:
     """Compile and execute commands within a fixed capability selection."""
 
     def __init__(
-        self, capabilities: CapabilityCatalog, techniques: Iterable[Technique]
+        self,
+        capabilities: CapabilityCatalog,
+        techniques: Iterable[Technique],
+        *,
+        identity: CatalogIdentity | None = None,
+        capability_versions: Mapping[str, str] | None = None,
     ) -> None:
         self._capabilities = capabilities
         self._identity = object()
+        self._contract_identity = identity
+        versions = dict(capability_versions or {})
+        if identity is None and versions:
+            raise ValueError("Supply a catalog identity with capability versions.")
+        for version in versions.values():
+            _validate_version(version)
         entries: dict[str, _Registered] = {}
         for technique in techniques:
             if not technique.id or technique.id in entries:
                 raise ValueError(f"Missing or duplicate technique ID {technique.id!r}.")
+            if technique.version is not None:
+                _validate_version(technique.version)
+            elif identity is not None:
+                raise ValueError(f"Supply a version for technique {technique.id!r}.")
             schema = capabilities.describe(technique.move).input_schema
             if schema is None or schema.get("type") != "object":
                 raise ValueError(f"{technique.move!r} needs an object input schema.")
@@ -149,9 +187,67 @@ class TechniqueCatalog:
                 technique, canonical, patterns, MappingProxyType(reference_kinds)
             )
         self._entries = MappingProxyType(entries)
+        used_moves = {entry.technique.move for entry in entries.values()}
+        if identity is not None and set(versions) != used_moves:
+            raise ValueError("Supply capability versions for exactly the moves used by the catalog.")
+        self._capability_versions = MappingProxyType(versions)
 
     def techniques(self) -> tuple[Technique, ...]:
         return tuple(entry.technique for entry in self._entries.values())
+
+    def discover(
+        self,
+        query: str = "",
+        *,
+        applicable_to: str | None = None,
+        inputs: Mapping[str, str] | None = None,
+        output: str | None = None,
+        effect: str | None = None,
+    ) -> tuple[dict[str, object], ...]:
+        """Find technique descriptions by text, category, schema types or effect."""
+        terms = query.casefold().split()
+        category = applicable_to.casefold() if applicable_to is not None else None
+        requested_effect = effect.casefold() if effect is not None else None
+        matches = []
+        for technique_id in sorted(self._entries):
+            technique = self._entries[technique_id].technique
+            if category is not None and category not in map(
+                str.casefold, technique.applicable_to
+            ):
+                continue
+            if requested_effect is not None and requested_effect not in map(
+                str.casefold, technique.effects
+            ):
+                continue
+            searchable = " ".join(
+                (
+                    technique.id, technique.description, technique.canonical,
+                    *technique.forms, *technique.applicable_to, *technique.preconditions,
+                    *technique.effects, *technique.examples, technique.complexity or "",
+                    *technique.resources, *technique.alternatives,
+                )
+            ).casefold()
+            if any(term not in searchable for term in terms):
+                continue
+
+            definition = self._capabilities.describe(technique.move)
+            properties = definition.input_schema.get("properties", {})
+            if inputs and any(
+                not _declares_type(properties.get(name), expected)
+                for name, expected in inputs.items()
+            ):
+                continue
+            if output is not None and not _declares_type(definition.output_schema, output):
+                continue
+            schemas = definition.to_dict()
+            matches.append(
+                {
+                    **asdict(technique),
+                    "input_schema": schemas["input_schema"],
+                    "output_schema": schemas["output_schema"],
+                }
+            )
+        return tuple(matches)
 
     def _matches(
         self, tokens: tuple[Token, ...]
@@ -252,14 +348,76 @@ class TechniqueCatalog:
         """Produce an invocation preview without invoking a capability."""
         return Plan(sentence, self.resolve(sentence, context=context), self._identity)
 
-    async def execute(
+    def contract(self, technique_id: str) -> dict[str, object]:
+        """Describe the versioned contract for a registered technique as JSON data."""
+        if self._contract_identity is None:
+            raise CommandError("contract", "Supply an identity to construct a versioned catalog.")
+        entry = self._entries.get(technique_id)
+        if entry is None:
+            raise CommandError("contract", f"Unknown technique {technique_id!r}.")
+        technique = entry.technique
+        definition = self._capabilities.describe(technique.move).to_dict()
+        return {
+            "catalog": asdict(self._contract_identity),
+            "technique": {
+                "id": technique.id,
+                "version": technique.version,
+                "canonical": technique.canonical,
+                "forms": list(technique.forms),
+                "reference_slots": [asdict(slot) for slot in technique.reference_slots],
+            },
+            "capability": {
+                "id": technique.move,
+                "version": self._capability_versions[technique.move],
+                "input_schema": definition["input_schema"],
+                "output_schema": definition["output_schema"],
+            },
+        }
+
+    def export_plan(
+        self, plan: Plan, *, context: ReferenceContext | None = None
+    ) -> dict[str, object]:
+        """Export a verified preview and its contract as a portable record."""
+        verified = self._verify_plan(plan, context)
+        return {
+            "format": 1,
+            "contract": self.contract(verified.invocation.technique),
+            "preview": verified.to_dict(),
+        }
+
+    def restore_plan(
+        self, record: Mapping[str, object], *, context: ReferenceContext | None = None
+    ) -> Plan:
+        """Recompile a portable record against the current catalog and context."""
+        if not isinstance(record, Mapping) or record.keys() != {"format", "contract", "preview"}:
+            raise CommandError("portable_plan", "Expected a portable plan record.")
+        if type(record["format"]) is not int or record["format"] != 1:
+            raise CommandError("portable_plan", "Unsupported portable plan format.")
+        preview = record["preview"]
+        if not isinstance(preview, dict):
+            raise CommandError("portable_plan", "Expected a preview object.")
+        sentence = preview.get("sentence")
+        technique_id = preview.get("technique")
+        if not isinstance(sentence, str) or not isinstance(technique_id, str):
+            raise CommandError("portable_plan", "Expected a sentence and technique ID.")
+        if not _same_json(self.contract(technique_id), record["contract"]):
+            raise CommandError("stale_contract", "The portable plan's contract has changed.")
+        try:
+            verified = self.compile(sentence, context=context)
+        except CommandError as error:
+            raise CommandError(
+                "stale_preview", "The portable plan could not be recompiled.",
+                details={"cause": error.to_dict()},
+            ) from error
+        if not _same_json(verified.to_dict(), preview):
+            raise CommandError("stale_preview", "The recompiled preview differs from the record.")
+        return verified
+
+    def _verify_plan(
         self,
         plan: Plan,
-        *,
-        authorize: Callable[[Plan], bool],
-        context: ReferenceContext | None = None,
-    ) -> object:
-        """Get an explicit decision for the verified preview, then dispatch once."""
+        context: ReferenceContext | None,
+    ) -> Plan:
         if not isinstance(plan, Plan) or plan._owner is not self._identity:
             raise CommandError(
                 "plan",
@@ -292,6 +450,17 @@ class TechniqueCatalog:
                     },
                 )
             raise CommandError("plan", "The plan differs from the compiled invocation.")
+        return verified
+
+    async def execute(
+        self,
+        plan: Plan,
+        *,
+        authorize: Callable[[Plan], bool],
+        context: ReferenceContext | None = None,
+    ) -> object:
+        """Get an explicit decision for the verified preview, then dispatch once."""
+        verified = self._verify_plan(plan, context)
         if authorize(verified) is not True:
             raise CommandError(
                 "denied", f"Execution denied for {verified.invocation.technique!r}."
@@ -302,3 +471,23 @@ class TechniqueCatalog:
         if inspect.isawaitable(result):
             result = await result
         return self._capabilities.serialize_result(invocation.move, result)
+
+
+def _same_json(expected: object, supplied: object) -> bool:
+    try:
+        return json.dumps(expected, sort_keys=True, allow_nan=False) == json.dumps(
+            supplied, sort_keys=True, allow_nan=False
+        )
+    except (TypeError, ValueError, RecursionError) as error:
+        raise CommandError("portable_plan", "Expected finite JSON data.") from error
+
+
+def _declares_type(schema: Mapping[str, object] | None, expected: str) -> bool:
+    if not schema:
+        return False
+    declared = schema.get("type")
+    if declared == expected or (
+        isinstance(declared, (tuple, list)) and expected in declared
+    ):
+        return True
+    return any(_declares_type(option, expected) for option in schema.get("anyOf", ()))
