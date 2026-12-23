@@ -10,6 +10,8 @@ from dataclasses import dataclass
 Scalar = str | int | float | bool | None
 MAX_COMMAND_LENGTH = 4096
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*")
+_VARIABLE_NAME = r"[A-Za-z_][A-Za-z0-9_]{0,63}"
+_VARIABLE = re.compile(r"\$(" + _VARIABLE_NAME + r")")
 _NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 _SLOT = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}(['’][sS])?")
 _POSSESSIVE = re.compile(r"['’][sS]$")
@@ -35,17 +37,25 @@ class CommandError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class Variable:
+    name: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
 class Token:
     literal: str | None
     value: Scalar
     possessive: bool = False
+    variable: Variable | None = None
 
     @property
     def is_pronoun(self) -> bool:
         return self.literal in {"it", "this", "that"} and not self.possessive
 
 
-def tokenize(sentence: str) -> tuple[Token, ...]:
+def tokenize(sentence: str, *, allow_variables: bool = False) -> tuple[Token, ...]:
     if len(sentence) > MAX_COMMAND_LENGTH:
         raise CommandError(
             "syntax", f"Commands are limited to {MAX_COMMAND_LENGTH} characters."
@@ -55,7 +65,9 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
             "syntax", "Use one line and escape control characters inside quoted values."
         )
 
-    command = sentence.strip(" \t").removesuffix(".").rstrip(" \t")
+    left_stripped = sentence.lstrip(" \t")
+    offset = len(sentence) - len(left_stripped)
+    command = left_stripped.rstrip(" \t").removesuffix(".").rstrip(" \t")
     if not command:
         raise CommandError("syntax", "Enter one imperative command.")
 
@@ -66,6 +78,7 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
         if match is None:
             raise CommandError("syntax", "Expected a command token.")
         raw = match[0]
+        start = offset + position
         position = match.end()
         if position < len(command) and command[position] not in " \t":
             raise CommandError("syntax", "Separate command tokens with spaces.")
@@ -75,7 +88,11 @@ def tokenize(sentence: str) -> tuple[Token, ...]:
         possessive = _POSSESSIVE.search(raw) is not None
         if possessive:
             raw = raw[:-2]
-        if raw.startswith('"'):
+        if allow_variables and (variable := _VARIABLE.fullmatch(raw)):
+            tokens.append(
+                Token(None, None, possessive, Variable(variable[1], start, start + len(raw)))
+            )
+        elif raw.startswith('"'):
             try:
                 value = json.loads(raw)
                 value.encode("utf-8")

@@ -6,11 +6,13 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
+from pathlib import Path
 
 from hidden_moves.adapters import CapabilityArgumentError, CapabilityResultError
 
 from .catalog import Plan
 from .grammar import CommandError
+from .program import MAX_PROGRAM_LENGTH
 from .techniques import builtin_catalog
 
 
@@ -36,7 +38,21 @@ def _parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("sentence", help="one controlled English sentence")
+    for name, help_text in (
+        ("compile-program", "preview a .mt program"),
+        ("run-program", "explicitly execute a .mt program with bundled techniques"),
+    ):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("file", type=Path, help="a UTF-8 .mt file")
     return parser
+
+
+def _read_program(path: Path) -> str:
+    try:
+        with path.open(encoding="utf-8") as stream:
+            return stream.read(MAX_PROGRAM_LENGTH + 1)
+    except (OSError, UnicodeError) as error:
+        raise CommandError("program_file", str(error)) from error
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -61,6 +77,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif args.command == "analyze":
             payload = asdict(catalog.analyze(args.sentence))
+        elif args.command in ("compile-program", "run-program"):
+            program = catalog.compile_program(_read_program(args.file))
+            payload = (
+                program.to_dict()
+                if args.command == "compile-program"
+                else asyncio.run(catalog.execute_program(program, authorize=authorize_bundled))
+            )
         else:
             plan = catalog.compile(args.sentence)
             payload = (

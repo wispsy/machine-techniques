@@ -14,8 +14,9 @@ from hidden_moves.adapters import (
     validate_json_value,
 )
 
+from ._program_runtime import ProgramPlan, _compile_program, _execute_program
 from .grammar import CommandError, Pattern, Scalar, Token, tokenize
-from .references import ReferenceContext, ReferenceSlot, ResolvedReference
+from .references import ReferenceContext, ReferenceSlot, ResolvedReference, _ground_reference
 
 
 def _validate_version(value: str) -> None:
@@ -263,6 +264,7 @@ class TechniqueCatalog:
                     (
                         name,
                         json.dumps(token.value),
+                        token.variable.name if token.variable is not None else None,
                         name in entry.reference_kinds and token.is_pronoun,
                     )
                     for name, token in sorted(arguments.items())
@@ -292,9 +294,8 @@ class TechniqueCatalog:
             return replace(invocation, canonical_replayable=False)
         return replace(invocation, canonical_replayable=invocation._same_call(replayed))
 
-    def _resolve(self, sentence: str, context: ReferenceContext | None) -> Invocation:
-        """Resolve a single match and validate its scalar arguments."""
-        matches = self._matches(tokenize(sentence))
+    def _match_command(self, tokens: tuple[Token, ...]) -> tuple[_Registered, dict[str, Token]]:
+        matches = self._matches(tokens)
         if not matches:
             raise CommandError(
                 "unsupported", "The sentence does not match a registered command form."
@@ -308,18 +309,16 @@ class TechniqueCatalog:
                 details={"candidates": candidates, "interpretations": len(matches)},
             )
 
-        entry, tokens = matches[0]
+        return matches[0]
+
+    def _resolve(self, sentence: str, context: ReferenceContext | None) -> Invocation:
+        """Resolve a single match and validate its scalar arguments."""
+        entry, tokens = self._match_command(tokenize(sentence))
         arguments = {name: token.value for name, token in tokens.items()}
         canonical = arguments.copy()
         references = []
         for name, kind in sorted(entry.reference_kinds.items()):
-            if context is None:
-                raise CommandError(
-                    "reference_context",
-                    f"Supply a reference context for {name!r}.",
-                    details={"argument": name, "kind": kind},
-                )
-            entity, reference = context._resolve(name, kind, tokens[name])
+            entity, reference = _ground_reference(name, kind, tokens[name], context)
             arguments[name] = entity.value
             canonical[name] = entity.name
             references.append(reference)
@@ -347,6 +346,22 @@ class TechniqueCatalog:
     ) -> Plan:
         """Produce an invocation preview without invoking a capability."""
         return Plan(sentence, self.resolve(sentence, context=context), self._identity)
+
+    def compile_program(
+        self, source: str, *, context: ReferenceContext | None = None
+    ) -> ProgramPlan:
+        """Type-check all branches and preview a bounded .mt program."""
+        return _compile_program(self, source, context)
+
+    async def execute_program(
+        self,
+        plan: ProgramPlan,
+        *,
+        authorize: Callable[[Plan], bool],
+        context: ReferenceContext | None = None,
+    ) -> dict[str, Scalar]:
+        """Authorize each reached action and return top-level named results."""
+        return await _execute_program(self, plan, authorize, context)
 
     def contract(self, technique_id: str) -> dict[str, object]:
         """Describe the versioned contract for a registered technique as JSON data."""

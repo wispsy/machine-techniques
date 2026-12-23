@@ -40,6 +40,10 @@ machine-techniques run 'Find 5 in "2 5 5 8".'
 JSON without invoking it. `run` explicitly invokes a bundled pure technique.
 This search returns `1`, the zero-based index of the first `5`, or `null` if absent.
 
+`.mt` programs compose imperatives with named results and conditional branches.
+Use `compile-program` to inspect a program and `run-program` to execute it.
+See the [program guide](docs/programs.md) for the grammar and host authorization API.
+
 The base package supports Python 3.11+. The optional `engl` grounding extra
 requires Python 3.14+: `python -m pip install 'machine-techniques[engl]'`.
 
