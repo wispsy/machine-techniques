@@ -18,6 +18,17 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="machine-techniques")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list the bundled techniques")
+    discovery = commands.add_parser("discover", help="find suitable bundled techniques")
+    discovery.add_argument(
+        "query", nargs="?", default="", help="terms to match in technique descriptions"
+    )
+    discovery.add_argument("--applicable-to", help="filter by applicability category")
+    discovery.add_argument(
+        "--input", action="append", nargs=2, metavar=("NAME", "TYPE"),
+        help="require a declared input type",
+    )
+    discovery.add_argument("--output", help="require a declared output type")
+    discovery.add_argument("--effect", help="filter by declared effect")
     for name, help_text in (
         ("analyze", "list syntactic candidates for a sentence"),
         ("compile", "preview a typed invocation"),
@@ -40,6 +51,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "list":
             payload = [asdict(technique) for technique in catalog.techniques()]
+        elif args.command == "discover":
+            payload = catalog.discover(
+                args.query,
+                applicable_to=args.applicable_to,
+                inputs=dict(args.input or ()),
+                output=args.output,
+                effect=args.effect,
+            )
         elif args.command == "analyze":
             payload = asdict(catalog.analyze(args.sentence))
         else:

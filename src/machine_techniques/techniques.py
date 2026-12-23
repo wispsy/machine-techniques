@@ -42,8 +42,13 @@ _TECHNIQUES = (
         canonical="Uppercase {text}.",
         forms=("Convert {text} to uppercase.",),
         applicable_to=("text transformation",),
+        effects=("pure",),
         deterministic=True,
         version="1",
+        examples=('Uppercase "Straße".',),
+        complexity="Linear in the input and output length.",
+        resources=("Allocates a new Unicode string.",),
+        alternatives=("Use Unicode case folding for caseless comparison.",),
     ),
     Technique(
         id="text.count_words",
@@ -52,8 +57,15 @@ _TECHNIQUES = (
         canonical="Count words in {text}.",
         forms=("Count {text}'s words.", "Count {text}."),
         applicable_to=("text analysis",),
+        effects=("pure",),
         deterministic=True,
         version="1",
+        examples=('Count words in "two words".',),
+        complexity="Linear in the length of the input text.",
+        resources=("Stores whitespace-delimited substrings before counting.",),
+        alternatives=(
+            "Use language-aware segmentation when whitespace does not mark word boundaries.",
+        ),
     ),
     Technique(
         id="search.binary",
@@ -62,8 +74,19 @@ _TECHNIQUES = (
         canonical="Find {value} in {ordered}.",
         preconditions=("The whitespace-separated list is sorted in ascending order.",),
         applicable_to=("ordered search",),
+        effects=("pure",),
         deterministic=True,
         version="1",
+        examples=('Find 5 in "2 5 5 8".',),
+        complexity=(
+            "Linear parsing and order validation, followed by logarithmic search "
+            "in the number of values."
+        ),
+        resources=("Stores the parsed decimal integers in memory.",),
+        alternatives=(
+            "Use a linear scan for unsorted input or binary search over an already "
+            "validated list for repeated queries.",
+        ),
     ),
 )
 

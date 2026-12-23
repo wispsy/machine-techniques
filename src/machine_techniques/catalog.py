@@ -51,6 +51,10 @@ class Technique:
     deterministic: bool | None = None
     reference_slots: tuple[ReferenceSlot, ...] = ()
     version: str | None = None
+    examples: tuple[str, ...] = ()
+    complexity: str | None = None
+    resources: tuple[str, ...] = ()
+    alternatives: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +194,60 @@ class TechniqueCatalog:
 
     def techniques(self) -> tuple[Technique, ...]:
         return tuple(entry.technique for entry in self._entries.values())
+
+    def discover(
+        self,
+        query: str = "",
+        *,
+        applicable_to: str | None = None,
+        inputs: Mapping[str, str] | None = None,
+        output: str | None = None,
+        effect: str | None = None,
+    ) -> tuple[dict[str, object], ...]:
+        """Find technique descriptions by text, category, schema types or effect."""
+        terms = query.casefold().split()
+        category = applicable_to.casefold() if applicable_to is not None else None
+        requested_effect = effect.casefold() if effect is not None else None
+        matches = []
+        for technique_id in sorted(self._entries):
+            technique = self._entries[technique_id].technique
+            if category is not None and category not in map(
+                str.casefold, technique.applicable_to
+            ):
+                continue
+            if requested_effect is not None and requested_effect not in map(
+                str.casefold, technique.effects
+            ):
+                continue
+            searchable = " ".join(
+                (
+                    technique.id, technique.description, technique.canonical,
+                    *technique.forms, *technique.applicable_to, *technique.preconditions,
+                    *technique.effects, *technique.examples, technique.complexity or "",
+                    *technique.resources, *technique.alternatives,
+                )
+            ).casefold()
+            if any(term not in searchable for term in terms):
+                continue
+
+            definition = self._capabilities.describe(technique.move)
+            properties = definition.input_schema.get("properties", {})
+            if inputs and any(
+                not _declares_type(properties.get(name), expected)
+                for name, expected in inputs.items()
+            ):
+                continue
+            if output is not None and not _declares_type(definition.output_schema, output):
+                continue
+            schemas = definition.to_dict()
+            matches.append(
+                {
+                    **asdict(technique),
+                    "input_schema": schemas["input_schema"],
+                    "output_schema": schemas["output_schema"],
+                }
+            )
+        return tuple(matches)
 
     def _matches(
         self, tokens: tuple[Token, ...]
@@ -422,3 +480,14 @@ def _same_json(expected: object, supplied: object) -> bool:
         )
     except (TypeError, ValueError, RecursionError) as error:
         raise CommandError("portable_plan", "Expected finite JSON data.") from error
+
+
+def _declares_type(schema: Mapping[str, object] | None, expected: str) -> bool:
+    if not schema:
+        return False
+    declared = schema.get("type")
+    if declared == expected or (
+        isinstance(declared, (tuple, list)) and expected in declared
+    ):
+        return True
+    return any(_declares_type(option, expected) for option in schema.get("anyOf", ()))
