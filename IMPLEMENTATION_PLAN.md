@@ -161,7 +161,7 @@ Dependencies: MT-14.
 - Define the first .mt grammar for sequences, named results, and conditional branches,
   including typed variables, scope, and inspectable effects.
 - Lower accepted programs to Function Sequence and preserve per-action authorization.
-- Add bounded iteration only with a defined iteration budget and conformance for termination.
+- Keep the first grammar finite. Iteration requires a separate budget and termination contract.
 
 ## 0.4 · Reasoning and evaluation
 
