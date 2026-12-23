@@ -49,6 +49,8 @@ source-include = [
     "IMPLEMENTATION_PLAN.md",
     "docs/*.md",
     "docs/assets/machine-techniques-avatar.png",
+    "specification/*.md",
+    "specification/*.json",
     "tests/*.py",
     "scripts/*.py",
 ]

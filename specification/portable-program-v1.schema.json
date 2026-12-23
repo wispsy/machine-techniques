@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wispsy:machine-techniques:portable-program:1",
+  "title": "Machine Techniques portable program, version 1",
+  "type": "object",
+  "properties": {
+    "format": {"const": "machine-techniques.program/v1"},
+    "language": {"const": "mt/v1"},
+    "program": {"$ref": "#/$defs/identity"},
+    "catalog": {"$ref": "#/$defs/identity"},
+    "reference_space": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+    "source": {"type": "string", "minLength": 1, "maxLength": 32768},
+    "contracts": {
+      "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/contract"}
+    },
+    "workflow": {"$ref": "#/$defs/workflow"}
+  },
+  "required": ["format", "language", "program", "catalog", "reference_space", "source", "contracts", "workflow"],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}(?![\\s\\S])"},
+    "label": {"type": "string", "maxLength": 256, "pattern": "^\\S(?:.*\\S)?(?![\\s\\S])"},
+    "slot": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,255}(?![\\s\\S])"},
+    "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}(?![\\s\\S])"},
+    "identity": {
+      "type": "object",
+      "properties": {"id": {"$ref": "#/$defs/id"}, "version": {"$ref": "#/$defs/label"}},
+      "required": ["id", "version"], "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "kind": {"$ref": "#/$defs/label"}, "id": {"$ref": "#/$defs/label"},
+        "version": {"$ref": "#/$defs/label"}
+      },
+      "required": ["kind", "id", "version"], "additionalProperties": false
+    },
+    "scalar": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {"type": {}, "value": {}},
+      "additionalProperties": false,
+      "oneOf": [
+        {"properties": {"type": {"const": "null"}, "value": {"type": "null"}}},
+        {"properties": {"type": {"const": "boolean"}, "value": {"type": "boolean"}}},
+        {"properties": {"type": {"const": "string"}, "value": {"type": "string"}}},
+        {"properties": {
+          "type": {"const": "integer"},
+          "value": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+        }},
+        {"properties": {
+          "type": {"const": "number"},
+          "value": {"type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+([eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+)(?![\\s\\S])"}
+        }}
+      ]
+    },
+    "expression": {
+      "type": "object", "minProperties": 1, "maxProperties": 1,
+      "properties": {
+        "literal": {"$ref": "#/$defs/scalar"}, "result": {"$ref": "#/$defs/name"},
+        "entity": {"$ref": "#/$defs/entity"}
+      },
+      "additionalProperties": false
+    },
+    "step": {"oneOf": [{"$ref": "#/$defs/call"}, {"$ref": "#/$defs/branch"}]},
+    "steps": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/step"}},
+    "call": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "call"}, "technique": {"$ref": "#/$defs/id"},
+        "result": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]},
+        "arguments": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/slot"},
+          "additionalProperties": {"$ref": "#/$defs/expression"}
+        }
+      },
+      "required": ["kind", "technique", "result", "arguments"], "additionalProperties": false
+    },
+    "branch": {
+      "type": "object",
+      "properties": {
+        "kind": {"const": "if"},
+        "test": {
+          "type": "object",
+          "properties": {"result": {"$ref": "#/$defs/name"}, "equals": {"$ref": "#/$defs/scalar"}},
+          "required": ["result", "equals"], "additionalProperties": false
+        },
+        "then": {"$ref": "#/$defs/steps", "minItems": 1},
+        "else": {"$ref": "#/$defs/steps"}
+      },
+      "required": ["kind", "test", "then", "else"], "additionalProperties": false
+    },
+    "workflow": {
+      "type": "object",
+      "properties": {
+        "steps": {"$ref": "#/$defs/steps", "minItems": 1},
+        "outputs": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": {"enum": ["null", "boolean", "string", "integer", "number"]}
+          }
+        }
+      },
+      "required": ["steps", "outputs"], "additionalProperties": false
+    },
+    "contract": {
+      "type": "object",
+      "properties": {
+        "technique": {"$ref": "#/$defs/technique"},
+        "capability": {"$ref": "#/$defs/capability"},
+        "effects": {"type": "array", "items": {"type": "string"}},
+        "annotations": {"$ref": "#/$defs/annotations"}
+      },
+      "required": ["technique", "capability", "effects", "annotations"], "additionalProperties": false
+    },
+    "technique": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "version": {"$ref": "#/$defs/label"},
+        "canonical": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "forms": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 4096}},
+        "reference_slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"argument": {"$ref": "#/$defs/slot"}, "kind": {"$ref": "#/$defs/label"}},
+            "required": ["argument", "kind"], "additionalProperties": false
+          }
+        }
+      },
+      "required": ["id", "version", "canonical", "forms", "reference_slots"], "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "version": {"$ref": "#/$defs/label"},
+        "input_schema": {"type": "object"}, "output_schema": {"type": ["object", "null"]}
+      },
+      "required": ["id", "version", "input_schema", "output_schema"], "additionalProperties": false
+    },
+    "annotations": {
+      "type": "object",
+      "properties": {
+        "read_only": {"type": ["boolean", "null"]}, "destructive": {"type": ["boolean", "null"]},
+        "idempotent": {"type": ["boolean", "null"]}, "external": {"type": ["boolean", "null"]}
+      },
+      "required": ["read_only", "destructive", "idempotent", "external"], "additionalProperties": false
+    }
+  }
+}
