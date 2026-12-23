@@ -81,6 +81,20 @@ class ProgramPlan:
     _statements: tuple[_Call | _Branch, ...] = field(repr=False)
     _owner: object = field(repr=False)
 
+    @property
+    def techniques(self) -> frozenset[str]:
+        """Return every technique selected anywhere in the checked program."""
+        pending = list(self._statements)
+        names = set()
+        while pending:
+            statement = pending.pop()
+            if isinstance(statement, _Call):
+                names.add(statement.technique)
+            else:
+                pending.extend(statement.then)
+                pending.extend(statement.otherwise)
+        return frozenset(names)
+
     def to_dict(self) -> dict[str, object]:
         return {
             "source": self.source,

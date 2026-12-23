@@ -11,15 +11,22 @@ from pathlib import Path
 from hidden_moves.adapters import CapabilityArgumentError, CapabilityResultError
 
 from .catalog import Plan
+from .evaluation import evaluate_actions, evaluation_corpus
 from .grammar import CommandError
 from .program import MAX_PROGRAM_LENGTH
 from .techniques import builtin_catalog
+
+_MAX_PROPOSAL_FILE = 512 * 1024
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="machine-techniques")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list the bundled techniques")
+    commands.add_parser("vocabulary", help="export the versioned bundled vocabulary")
+    commands.add_parser("evaluation-corpus", help="export the authored action evaluation cases")
+    evaluation = commands.add_parser("evaluate-actions", help="evaluate explicit action proposals")
+    evaluation.add_argument("file", type=Path, nargs="?", help="JSON proposals keyed by case ID")
     discovery = commands.add_parser("discover", help="find suitable bundled techniques")
     discovery.add_argument(
         "query", nargs="?", default="", help="terms to match in technique descriptions"
@@ -55,6 +62,27 @@ def _read_program(path: Path) -> str:
         raise CommandError("program_file", str(error)) from error
 
 
+def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON objects require distinct keys.")
+    return result
+
+
+def _read_proposals(path: Path) -> dict[str, object]:
+    try:
+        with path.open(encoding="utf-8") as stream:
+            content = stream.read(_MAX_PROPOSAL_FILE + 1)
+        if len(content) > _MAX_PROPOSAL_FILE:
+            raise ValueError("The proposal file exceeds the input limit.")
+        proposals = json.loads(content, object_pairs_hook=_unique_keys)
+        if not isinstance(proposals, dict):
+            raise ValueError("Expected a JSON object keyed by evaluation case ID.")
+        return proposals
+    except (OSError, ValueError, RecursionError) as error:
+        raise CommandError("evaluation_file", str(error)) from error
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     catalog = builtin_catalog()
@@ -67,6 +95,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "list":
             payload = [asdict(technique) for technique in catalog.techniques()]
+        elif args.command == "vocabulary":
+            payload = catalog.export_vocabulary()
+        elif args.command == "evaluation-corpus":
+            payload = evaluation_corpus()
+        elif args.command == "evaluate-actions":
+            payload = evaluate_actions(_read_proposals(args.file) if args.file is not None else None)
         elif args.command == "discover":
             payload = catalog.discover(
                 args.query,

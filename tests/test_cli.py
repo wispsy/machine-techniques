@@ -73,6 +73,24 @@ class CommandLineTests(unittest.TestCase):
             self.assertEqual(failed.returncode, 2)
             self.assertEqual(json.loads(failed.stderr)["details"]["line"], 1)
 
+    def test_action_evaluation_cli_exports_reference_and_accepts_a_submission(self):
+        vocabulary = self.success("vocabulary")
+        self.assertEqual(vocabulary["format"], 1)
+        corpus = self.success("evaluation-corpus")
+        self.assertEqual(corpus["format"], 1)
+        self.assertEqual(self.success("evaluate-actions")["compile_validity"]["valid"], 9)
+        case = corpus["cases"][1]
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / "proposals.json"
+            path.write_text(json.dumps({case["id"]: case["reference_action"]}), encoding="utf-8")
+            report = self.success("evaluate-actions", path)
+            self.assertEqual(report["compile_validity"]["submitted"], 1)
+            self.assertEqual(report["semantic_agreement"]["matched"], 1)
+            path.write_text('{"duplicate": 1, "duplicate": 2}', encoding="utf-8")
+            failed = self.invoke("evaluate-actions", path)
+            self.assertEqual(failed.returncode, 2)
+            self.assertEqual(json.loads(failed.stderr)["error"], "evaluation_file")
+
     def test_execution_and_compiler_errors_are_structured(self):
         cases = [
             ("run", "Do not uppercase something.", "unsupported"),
