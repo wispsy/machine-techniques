@@ -20,6 +20,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="machine-techniques")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="list the bundled techniques")
+    commands.add_parser("vocabulary", help="export the versioned bundled vocabulary")
     discovery = commands.add_parser("discover", help="find suitable bundled techniques")
     discovery.add_argument(
         "query", nargs="?", default="", help="terms to match in technique descriptions"
@@ -67,6 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "list":
             payload = [asdict(technique) for technique in catalog.techniques()]
+        elif args.command == "vocabulary":
+            payload = catalog.export_vocabulary()
         elif args.command == "discover":
             payload = catalog.discover(
                 args.query,

@@ -389,6 +389,42 @@ class TechniqueCatalog:
             },
         }
 
+    def export_vocabulary(
+        self, *, technique_ids: Iterable[str] | None = None
+    ) -> dict[str, object]:
+        """Export selected versioned schemas and verified context-free examples."""
+        if self._contract_identity is None:
+            raise CommandError("contract", "Supply an identity to construct a versioned catalog.")
+        if isinstance(technique_ids, str):
+            raise TypeError("Supply a collection of technique IDs.")
+        ids = self._entries.keys() if technique_ids is None else technique_ids
+        exported = []
+        for technique_id in sorted(set(ids)):
+            contract = self.contract(technique_id)
+            technique = self._entries[technique_id].technique
+            examples = []
+            if not technique.reference_slots:
+                for example in technique.examples:
+                    invocation = self.resolve(example)
+                    if invocation.technique != technique.id or not invocation.canonical_replayable:
+                        raise CommandError(
+                            "vocabulary", f"An example for {technique.id!r} must replay canonically."
+                        )
+                    if invocation.canonical not in examples:
+                        examples.append(invocation.canonical)
+            exported.append(
+                {
+                    **contract["technique"],
+                    "description": technique.description,
+                    "applicable_to": list(technique.applicable_to),
+                    "preconditions": list(technique.preconditions),
+                    "effects": list(technique.effects),
+                    "canonical_examples": examples,
+                    "capability": contract["capability"],
+                }
+            )
+        return {"format": 1, "catalog": asdict(self._contract_identity), "techniques": exported}
+
     def export_plan(
         self, plan: Plan, *, context: ReferenceContext | None = None
     ) -> dict[str, object]:
