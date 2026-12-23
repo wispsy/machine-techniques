@@ -117,6 +117,37 @@ authorization through `execute`. Choose the trusted destination catalog in the
 host. Serialized records contain argument values and reference details, so
 store them under the same policy as the source inputs.
 
+## Find a suitable technique
+
+Use `discover` to inspect registered techniques before choosing a command.
+Each result includes its input and output schemas, applicability, effects,
+examples, and available complexity, resource, and alternative notes.
+
+```sh
+machine-techniques discover "ordered search" --input value integer --output integer --effect pure
+```
+
+```python
+from machine_techniques.techniques import builtin_catalog
+
+matches = builtin_catalog().discover(
+    applicable_to="ordered search", inputs={"value": "integer"}, output="integer"
+)
+assert [item["id"] for item in matches] == ["search.binary"]
+```
+
+Results are ordered by technique ID. Search matches every supplied term
+case-insensitively. The applicability and effect filters match complete labels
+case-insensitively. A type filter matches a named input property or a declared
+output JSON type, including a member of `anyOf`. The search above includes binary
+search because its output can be an integer or `null`. Read the complete schema
+for the other possible values. A technique with undeclared effects matches only
+queries without an effect filter.
+
+Discovery consults registration data and schemas. The selected technique's
+preconditions still apply to the actual input, and executing any invocation
+still requires the host's authorization.
+
 ## Alternate imperatives
 
 Declare additional forms in `Technique.forms`. A verb and one argument can

@@ -40,6 +40,15 @@ class CommandLineTests(unittest.TestCase):
         self.assertIsNone(self.success("run", 'Find 6 in "2 5 5 8".'))
         self.assertIsNone(self.success("run", 'Find 6 in "".'), None)
 
+    def test_structured_discovery(self):
+        result = self.success(
+            "discover", "ordered", "--input", "value", "integer", "--output", "null",
+            "--effect", "pure",
+        )
+        self.assertEqual([technique["id"] for technique in result], ["search.binary"])
+        self.assertEqual(result[0]["input_schema"]["properties"]["value"]["type"], "integer")
+        self.assertEqual(self.success("discover", "--output", "boolean"), [])
+
     def test_execution_and_compiler_errors_are_structured(self):
         cases = [
             ("run", "Do not uppercase something.", "unsupported"),
