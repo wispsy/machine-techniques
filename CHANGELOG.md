@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Compile bounded `.mt` programs with named scalar results and conditional
+  branches. Preview effects and execute through Function Sequence with
+  authorization before each reached action.
+
 ## 0.2.0
 
 - Accept registered possessive and verb-only command forms. The optional

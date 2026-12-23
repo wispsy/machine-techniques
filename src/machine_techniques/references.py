@@ -11,6 +11,18 @@ from .grammar import CommandError, Scalar, Token
 ReferenceSource = Literal["name", "alias", "pronoun"]
 
 
+def _ground_reference(
+    name: str, kind: str, token: Token, context: ReferenceContext | None
+) -> tuple[Entity, ResolvedReference]:
+    if context is None:
+        raise CommandError(
+            "reference_context",
+            f"Supply a reference context for {name!r}.",
+            details={"argument": name, "kind": kind},
+        )
+    return context._resolve(name, kind, token)
+
+
 @dataclass(frozen=True, slots=True)
 class ReferenceSlot:
     """An argument whose spoken value names an entity of the given kind."""
