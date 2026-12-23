@@ -27,6 +27,7 @@ engl = ["engl==0.1.0a1; python_version >= '3.14'"]
 # Evok 0.9 selects project dependency groups for the local environment.
 engl-test = ["engl==0.1.0a1; python_version >= '3.14'"]
 conformance = ["peaches==0.8.0; python_version >= '3.12'"]
+spec = ["jsonschema>=4.23,<5"]
 
 [project.scripts]
 machine-techniques = "machine_techniques.cli:main"
@@ -51,6 +52,7 @@ source-include = [
     "docs/assets/machine-techniques-avatar.png",
     "specification/*.md",
     "specification/*.json",
+    "specification/examples/*.json",
     "tests/*.py",
     "scripts/*.py",
 ]

@@ -112,6 +112,13 @@ compiler's preview, exact contract and reference matching, and authorization
 at the existing execution boundary. Record compatibility is a structural
 comparison. A content hash alone grants neither trust nor execution approval.
 
+The [word-search record](examples/word-search.json) shows a typed condition,
+an earlier-result argument, and a branch-local result. The [document-heading
+record](examples/document-heading.json) shows persistent references across
+both a focused pronoun and an alias. The portable specification suite checks
+these records and their incompatible variants with the development `spec`
+dependency group.
+
 ## Function Sequence and Astree
 
 Function Sequence owns execution, result flow, and recovery. Its schema-2
@@ -124,4 +131,5 @@ Astree can traverse the JSON structure of a record on Python 3.14. Its current
 adapters cover structural data and language trees. Machine Techniques retains
 its typed `.mt` parser and Python 3.11 floor. An Astree inspection adapter can
 use the documented `steps` tree when a consumer needs traversal or transforms.
+Apply the strict decoding and record validation rules before generic traversal.
 Any transformed record must pass the same compile-and-compare checks.
