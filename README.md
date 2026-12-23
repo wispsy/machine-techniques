@@ -44,6 +44,9 @@ This search returns `1`, the zero-based index of the first `5`, or `null` if abs
 Use `compile-program` to inspect a program and `run-program` to execute it.
 See the [program guide](docs/programs.md) for the grammar and host authorization API.
 
+Use `vocabulary` to export versioned technique contracts. The [action guide](docs/actions.md)
+covers explicit Thoughtform proposals and the authored evaluation corpus for Hypnosis.
+
 The base package supports Python 3.11+. The optional `engl` grounding extra
 requires Python 3.14+: `python -m pip install 'machine-techniques[engl]'`.
 

@@ -49,3 +49,39 @@ retrieved text, and free-form model output separate from the proposal channel.
 To execute an accepted preview, the host calls `catalog.execute` or
 `catalog.execute_program` with its own authorization callback. Each reached
 invocation still requires an explicit decision over its concrete arguments.
+
+## Evaluate explicit proposals
+
+```sh
+machine-techniques evaluation-corpus
+machine-techniques evaluate-actions
+machine-techniques evaluate-actions proposals.json
+```
+
+The corpus contains authored recognition, selection, expression, grounding,
+correction, composition, and scope probes. Each case includes a prompt, fixture
+name, actor selection, reference proposal, and expected binding and scope
+decision. The fixture supplies the versioned vocabulary and any reference
+context. Give a model the prompt, fixture, and scope when collecting proposals.
+Keep the reference proposal and expected results for grading.
+
+A proposals file maps case IDs to explicit Thoughtform-shaped action objects.
+Omitting the file evaluates the authored references. Partial submissions keep
+their own denominators. Invalid envelopes and commands count toward submitted
+compile validity. Semantic agreement compares typed argument values, entity
+identities, and the structure of checked programs. Equivalent imperative forms
+receive the same score. Scope handling compares the actor and technique
+admission decision. The semantic and scope scores each report matched,
+measured, and applicable cases so invalid or missing proposals remain visible.
+
+The evaluator compiles and checks scope without dispatching any proposal or
+consulting a model for a score. Program agreement measures the inspected
+bindings and branch structure. The report records the corpus digest, identifies
+reference or provided submissions, and includes per-case outcomes.
+
+For Hypnosis, `machine_techniques.evaluation.evaluation_documents()` provides
+authored document records with explicit `validation` and `test` splits. These
+records contain reference proposals and verdicts for the existing
+`hypnosis.evaluation.measure_split` interface. Use `evaluate_actions()` to
+grade structured proposals from a separate model run. The plain-text document
+score and the structured action metrics measure different outcomes.

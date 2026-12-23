@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Export versioned vocabulary and canonical examples for selected techniques.
+  Preview explicit proposals and measure compile validity, semantic agreement,
+  and scope handling on an authored corpus.
 - Compile bounded `.mt` programs with named scalar results and conditional
   branches. Preview effects and execute through Function Sequence with
   authorization before each reached action.
