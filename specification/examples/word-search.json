@@ -1,0 +1,214 @@
+{
+  "format": "machine-techniques.program/v1",
+  "language": "mt/v1",
+  "program": {
+    "id": "example.word-search",
+    "version": "1"
+  },
+  "source": "let words = Count words in \"red blue\".\nif $words == 2.0:\n    let found = Find $words in \"0 1 2\".\nelse:\n    Uppercase \"check count\".\n",
+  "catalog": {
+    "id": "machine-techniques.builtin",
+    "version": "1"
+  },
+  "reference_space": null,
+  "contracts": [
+    {
+      "technique": {
+        "id": "search.binary",
+        "version": "1",
+        "canonical": "Find {value} in {ordered}.",
+        "forms": [],
+        "reference_slots": []
+      },
+      "capability": {
+        "id": "search.find_integer",
+        "version": "1",
+        "input_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            },
+            "ordered": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "ordered"
+          ],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "effects": [
+        "pure"
+      ],
+      "annotations": {
+        "read_only": null,
+        "destructive": null,
+        "idempotent": null,
+        "external": null
+      }
+    },
+    {
+      "technique": {
+        "id": "text.count_words",
+        "version": "1",
+        "canonical": "Count words in {text}.",
+        "forms": [
+          "Count {text}'s words.",
+          "Count {text}."
+        ],
+        "reference_slots": []
+      },
+      "capability": {
+        "id": "text.count_words",
+        "version": "1",
+        "input_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "integer"
+        }
+      },
+      "effects": [
+        "pure"
+      ],
+      "annotations": {
+        "read_only": null,
+        "destructive": null,
+        "idempotent": null,
+        "external": null
+      }
+    },
+    {
+      "technique": {
+        "id": "text.uppercase",
+        "version": "1",
+        "canonical": "Uppercase {text}.",
+        "forms": [
+          "Convert {text} to uppercase."
+        ],
+        "reference_slots": []
+      },
+      "capability": {
+        "id": "text.uppercase",
+        "version": "1",
+        "input_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "string"
+        }
+      },
+      "effects": [
+        "pure"
+      ],
+      "annotations": {
+        "read_only": null,
+        "destructive": null,
+        "idempotent": null,
+        "external": null
+      }
+    }
+  ],
+  "workflow": {
+    "steps": [
+      {
+        "kind": "call",
+        "technique": "text.count_words",
+        "result": "words",
+        "arguments": {
+          "text": {
+            "literal": {
+              "type": "string",
+              "value": "red blue"
+            }
+          }
+        }
+      },
+      {
+        "kind": "if",
+        "test": {
+          "result": "words",
+          "equals": {
+            "type": "number",
+            "value": "2.0"
+          }
+        },
+        "then": [
+          {
+            "kind": "call",
+            "technique": "search.binary",
+            "result": "found",
+            "arguments": {
+              "ordered": {
+                "literal": {
+                  "type": "string",
+                  "value": "0 1 2"
+                }
+              },
+              "value": {
+                "result": "words"
+              }
+            }
+          }
+        ],
+        "else": [
+          {
+            "kind": "call",
+            "technique": "text.uppercase",
+            "result": null,
+            "arguments": {
+              "text": {
+                "literal": {
+                  "type": "string",
+                  "value": "check count"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "outputs": {
+      "words": [
+        "integer"
+      ]
+    }
+  }
+}

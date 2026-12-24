@@ -5,11 +5,15 @@ import hashlib
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from venv import EnvBuilder
 
 _ROOT = Path(__file__).resolve().parents[1]
+_SPEC_REQUIREMENTS = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+    "dependency-groups"
+]["spec"]
 
 
 def run(*command: str, directory: Path) -> None:
@@ -47,6 +51,22 @@ def qualify(artifact: Path, *, with_engl: bool) -> None:
             run(
                 str(python), "-c", "import machine_techniques.engl", directory=directory
             )
+        output = subprocess.check_output(
+            [cli, "run", 'Find 5 in "2 5 5 8".'], cwd=directory, text=True
+        )
+        if json.loads(output) != 1:
+            raise SystemExit(
+                f"Unexpected installed CLI output from {artifact.name}: {output!r}"
+            )
+        run(
+            str(python),
+            "-m",
+            "pip",
+            "--disable-pip-version-check",
+            "install",
+            *_SPEC_REQUIREMENTS,
+            directory=directory,
+        )
         run(
             str(python),
             "-m",
@@ -56,13 +76,6 @@ def qualify(artifact: Path, *, with_engl: bool) -> None:
             str(_ROOT / "tests"),
             directory=directory,
         )
-        output = subprocess.check_output(
-            [cli, "run", 'Find 5 in "2 5 5 8".'], cwd=directory, text=True
-        )
-        if json.loads(output) != 1:
-            raise SystemExit(
-                f"Unexpected installed CLI output from {artifact.name}: {output!r}"
-            )
 
 
 def main() -> None:

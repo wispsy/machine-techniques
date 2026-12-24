@@ -82,3 +82,6 @@ Earlier actions may already have taken effect.
 Supply the current `ReferenceContext` to both methods when an action includes
 an entity expression. Write that expression directly in the sentence. The
 compiler checks reference bindings again before starting the program.
+
+The [portable program specification](../specification/portable-programs.md)
+defines reusable records, persistent entity identities, and compatibility checks.

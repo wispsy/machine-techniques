@@ -192,6 +192,6 @@ Dependencies: MT-14.
 
 Dependencies: MT-08, MT-15.
 
-- Design persistent references, versioned program contracts, and portable workflow representation.
-- Define compatibility and conformance rules before extending the execution language.
-- Assess Astree when programs need a shared representation for traversal and transformation.
+- Specify persistent references, exact versioned contracts, and the portable workflow record.
+- Supply the [format and compatibility rules](specification/portable-programs.md) with a JSON Schema.
+- Assess Astree for optional traversal or transformation of portable documents.
