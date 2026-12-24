@@ -1,0 +1,110 @@
+{
+  "format": "machine-techniques.program/v1",
+  "language": "mt/v1",
+  "program": {
+    "id": "example.document-heading",
+    "version": "2"
+  },
+  "source": "let heading = Uppercase document it.\nif $heading == \"never\":\n    Uppercase document \"margin draft\".\n",
+  "catalog": {
+    "id": "example.document-catalog",
+    "version": "1"
+  },
+  "reference_space": "example.editor",
+  "contracts": [
+    {
+      "technique": {
+        "id": "document.uppercase",
+        "version": "1",
+        "canonical": "Uppercase document {text}.",
+        "forms": [],
+        "reference_slots": [
+          {
+            "argument": "text",
+            "kind": "document"
+          }
+        ]
+      },
+      "capability": {
+        "id": "text.uppercase",
+        "version": "1",
+        "input_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "string"
+        }
+      },
+      "effects": [
+        "pure"
+      ],
+      "annotations": {
+        "read_only": null,
+        "destructive": null,
+        "idempotent": null,
+        "external": null
+      }
+    }
+  ],
+  "workflow": {
+    "steps": [
+      {
+        "kind": "call",
+        "technique": "document.uppercase",
+        "result": "heading",
+        "arguments": {
+          "text": {
+            "entity": {
+              "kind": "document",
+              "id": "draft",
+              "version": "7"
+            }
+          }
+        }
+      },
+      {
+        "kind": "if",
+        "test": {
+          "result": "heading",
+          "equals": {
+            "type": "string",
+            "value": "never"
+          }
+        },
+        "then": [
+          {
+            "kind": "call",
+            "technique": "document.uppercase",
+            "result": null,
+            "arguments": {
+              "text": {
+                "entity": {
+                  "kind": "document",
+                  "id": "notes",
+                  "version": "5"
+                }
+              }
+            }
+          }
+        ],
+        "else": []
+      }
+    ],
+    "outputs": {
+      "heading": [
+        "string"
+      ]
+    }
+  }
+}
